@@ -138,8 +138,8 @@ func TestPlanRemovesOldLinkForANameThatMustNotBeShared(t *testing.T) {
 	root, shared := sharedFixture(t)
 	profileDir := filepath.Join(root, "acct")
 	linkAll(t, profileDir, shared)
-	// an earlier design linked the sessions folder, and a stats file
-	mustSymlink(t, filepath.Join(shared, "sessions"), filepath.Join(profileDir, "sessions"))
+	// an earlier design linked the jobs folder, and a stats file
+	mustSymlink(t, filepath.Join(shared, "jobs"), filepath.Join(profileDir, "jobs"))
 	mustSymlink(t, filepath.Join(shared, "stats-cache.json"), filepath.Join(profileDir, "stats-cache.json"))
 	mustSymlink(t, filepath.Join(shared, ".credentials.json"), filepath.Join(profileDir, ".credentials.json"))
 
@@ -148,7 +148,7 @@ func TestPlanRemovesOldLinkForANameThatMustNotBeShared(t *testing.T) {
 	if len(got) != 3 {
 		t.Fatalf("planned %v, want the three stale links only", got)
 	}
-	for _, n := range []string{"sessions", "stats-cache.json", ".credentials.json"} {
+	for _, n := range []string{"jobs", "stats-cache.json", ".credentials.json"} {
 		if got[n].Action != Remove || !strings.Contains(got[n].Why, "shared name") {
 			t.Errorf("%s: %+v, want Remove because it is not a shared name", n, got[n])
 		}
@@ -202,7 +202,7 @@ func TestPlanIgnoresPerAccountContent(t *testing.T) {
 	root, shared := sharedFixture(t)
 	profileDir := filepath.Join(root, "acct")
 	linkAll(t, profileDir, shared)
-	mkdirT(t, filepath.Join(profileDir, "sessions"))
+	mkdirT(t, filepath.Join(profileDir, "jobs"))
 	mkdirT(t, filepath.Join(profileDir, "cache"))
 	writeT(t, filepath.Join(profileDir, ".credentials.json"), "own")
 	writeT(t, filepath.Join(profileDir, ".claude.json"), "{}")

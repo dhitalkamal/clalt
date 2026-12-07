@@ -143,7 +143,7 @@ func planEntry(dir, prefix, name, source string) (st Step, needed bool, err erro
 		if st, ok := adoptStep(dir, prefix, name, source, fi); ok {
 			return st, true, nil
 		}
-		return inTheWay(prefix+name, source, path, fi), true, nil
+		return inTheWay(prefix+name, source, path, fi, prefix == "" && mergeDirs[name]), true, nil
 	}
 	target, err := linkTarget(path)
 	if err != nil {
@@ -157,8 +157,9 @@ func planEntry(dir, prefix, name, source string) (st Step, needed bool, err erro
 
 // inTheWay decides what to do about a real file or folder where a link
 // belongs. a file is kept. so is a folder with anything in it, since it may be
-// the only copy; an empty one holds nothing, so the link just replaces it.
-func inTheWay(name, source, path string, fi fs.FileInfo) Step {
+// the only copy; an empty one holds nothing, so the link just replaces it. a
+// folder that may be merged has its content moved into the shared one instead.
+func inTheWay(name, source, path string, fi fs.FileInfo, merge bool) Step {
 	keep := func(why string) Step { return Step{Name: name, Action: Keep, Source: source, Why: why} }
 	if !fi.IsDir() {
 		return keep("a real file is in the way")
@@ -169,6 +170,8 @@ func inTheWay(name, source, path string, fi fs.FileInfo) Step {
 		return keep("cannot list the folder in the way: " + reason(err))
 	case empty:
 		return Step{Name: name, Action: Link, Source: source, Why: "an empty folder is replaced by the link"}
+	case merge:
+		return Step{Name: name, Action: Merge, Source: source, Why: "its content moves to the shared folder, then it is linked"}
 	}
 	return keep("a real folder is in the way")
 }

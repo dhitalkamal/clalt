@@ -76,7 +76,7 @@ func TestSyncRepointsRemovesAndKeeps(t *testing.T) {
 	mustSymlink(t, other, filepath.Join(profileDir, "commands"))
 	// old links: one dangling, one for a name that must not be shared
 	mustSymlink(t, filepath.Join(shared, "hooks"), filepath.Join(profileDir, "hooks"))
-	mustSymlink(t, filepath.Join(shared, "sessions"), filepath.Join(profileDir, "sessions"))
+	mustSymlink(t, filepath.Join(shared, "jobs"), filepath.Join(profileDir, "jobs"))
 	// a real file where a link belongs
 	if err := os.Remove(filepath.Join(profileDir, "settings.json")); err != nil {
 		t.Fatal(err)
@@ -86,7 +86,7 @@ func TestSyncRepointsRemovesAndKeeps(t *testing.T) {
 	rep := mustSync(t, profileDir, shared)
 
 	if !reflect.DeepEqual(stepNames(rep.Repointed), []string{"commands"}) ||
-		!reflect.DeepEqual(rep.Removed, []string{"hooks", "sessions"}) ||
+		!reflect.DeepEqual(rep.Removed, []string{"hooks", "jobs"}) ||
 		!reflect.DeepEqual(stepNames(rep.Kept), []string{"settings.json"}) ||
 		len(rep.Linked)+len(rep.Errors) != 0 {
 		t.Errorf("report = %+v", rep)
@@ -101,14 +101,14 @@ func TestSyncRepointsRemovesAndKeeps(t *testing.T) {
 	if target, _ := os.Readlink(filepath.Join(profileDir, "commands")); target != filepath.Join(shared, "commands") {
 		t.Errorf("commands -> %q after repoint", target)
 	}
-	if present(filepath.Join(profileDir, "hooks")) || present(filepath.Join(profileDir, "sessions")) {
+	if present(filepath.Join(profileDir, "hooks")) || present(filepath.Join(profileDir, "jobs")) {
 		t.Error("stale links were not removed")
 	}
 	if got := readT(t, filepath.Join(profileDir, "settings.json")); got != "my own" {
 		t.Errorf("kept file now holds %q", got)
 	}
 	// the shared home is untouched
-	if !present(filepath.Join(shared, "sessions")) {
+	if !present(filepath.Join(shared, "jobs")) {
 		t.Error("removing the link removed the shared folder")
 	}
 }

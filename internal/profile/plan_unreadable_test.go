@@ -71,7 +71,7 @@ func TestPlanDoesNotRemoveTheLinkOfAnEntryItCannotRead(t *testing.T) {
 
 func TestPlanIgnoresUnreadableEntriesThatCouldNeverBeLinked(t *testing.T) {
 	// whatever these turn out to be, the rules never link them
-	never := []string{".credentials.json", ".claude.json", "sessions", "cache"}
+	never := []string{".credentials.json", ".claude.json", "jobs", "cache"}
 	root, shared := sharedFixture(t)
 	for _, n := range never {
 		if err := os.RemoveAll(filepath.Join(shared, n)); err != nil {

@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Every account now shares claude's sessions folder, so sessions of different
+  accounts (and plain `claude` sessions) see each other and can message each
+  other. On its next run an account's own sessions folder is moved into the
+  shared one and replaced by a link; when both hold a record with the same
+  name the newer stays and the older is backed up under
+  `~/.config/clalt/backups/sessions/<account>`.
+
 ## [0.5.1] - 2026-11-14
 
 ### Fixed

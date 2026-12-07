@@ -28,6 +28,9 @@ const (
 	// Adopt replaces a real file that claude saved over a link with the link,
 	// after keeping the newer of the two copies at the shared path.
 	Adopt
+	// Merge moves what a real folder holds into the shared folder, then
+	// replaces the folder with the link.
+	Merge
 )
 
 // String gives the lowercase name of the action, for messages.
@@ -43,6 +46,8 @@ func (a Action) String() string {
 		return "keep"
 	case Adopt:
 		return "adopt"
+	case Merge:
+		return "merge"
 	}
 	return "unknown"
 }
