@@ -55,14 +55,14 @@ func TestPlanSetsTheOldTargetOfLinksItReplacesOrRemoves(t *testing.T) {
 		t.Fatal(err)
 	}
 	mustSymlink(t, other, filepath.Join(acct, "commands"))
-	mustSymlink(t, filepath.Join(shared, "sessions"), filepath.Join(acct, "sessions"))
+	mustSymlink(t, filepath.Join(shared, "jobs"), filepath.Join(acct, "jobs"))
 
 	got := stepMap(mustPlan(t, acct, shared))
 
 	if got["commands"].Old != other {
 		t.Errorf("repoint Old = %q, want %q", got["commands"].Old, other)
 	}
-	if got["sessions"].Old != filepath.Join(shared, "sessions") {
-		t.Errorf("remove Old = %q", got["sessions"].Old)
+	if got["jobs"].Old != filepath.Join(shared, "jobs") {
+		t.Errorf("remove Old = %q", got["jobs"].Old)
 	}
 }

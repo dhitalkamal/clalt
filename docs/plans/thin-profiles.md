@@ -51,8 +51,10 @@ global config. A CLAUDE_CONFIG_DIR inside clalt's dir (a `clalt run` session) is
 never treated as the shared home.
 
 - Folders are linked by default, so new folders the user adds show up in every
-  account on the next run. Kept per account (never linked): sessions, daemon, jobs,
-  backups, cache, statsig, telemetry, downloads.
+  account on the next run. Kept per account (never linked): daemon, jobs, backups,
+  cache, statsig, telemetry, downloads. sessions was kept per account at first; it
+  is shared since sessions only find and message each other through one registry,
+  and an account's own sessions folder is merged into the shared one on its next run.
 - skills and plugins are split, not linked whole. claude.ai sessions download that
   account's own skills and plugins into skills/synced and plugins/synced, and its
   marketplaces into plugins/known_marketplaces_claudeai.json, so a link to the whole

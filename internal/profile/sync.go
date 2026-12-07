@@ -114,7 +114,7 @@ func Sync(profileDir, sharedHome string) (Report, error) {
 			rep.Errors = append(rep.Errors, ItemError{Name: st.Name, Err: err})
 		case !done:
 			// another sync got there first
-		case st.Action == Link:
+		case st.Action == Link || st.Action == Merge:
 			rep.Linked = append(rep.Linked, st.Name)
 		case st.Action == Repoint:
 			rep.Repointed = append(rep.Repointed, st)
@@ -153,6 +153,8 @@ func apply(profileDir string, st Step) (bool, error) {
 		return replaceLink(st.Source, path)
 	case Remove:
 		return removeLink(path)
+	case Merge:
+		return merge(profileDir, st)
 	}
 	return false, fmt.Errorf("cannot apply %v", st.Action)
 }

@@ -21,8 +21,16 @@ mounted included. That one is for `run` to report (see "The history check").
 ## What is shared
 
 - Folders are linked by default, so a new folder you add shows up in every
-  account on the next run. Kept per account, never linked: `sessions`,
-  `daemon`, `jobs`, `backups`, `cache`, `statsig`, `telemetry`, `downloads`.
+  account on the next run. Kept per account, never linked: `daemon`, `jobs`,
+  `backups`, `cache`, `statsig`, `telemetry`, `downloads`.
+- `sessions`, claude's registry of running sessions and their messaging keys,
+  is linked like any folder, so sessions of every account find and message each
+  other. An account that still has a real `sessions` folder has it merged on its
+  next run: every file moves to the shared one, and for a name both hold the
+  newer copy stays and the older is backed up to
+  `~/.config/clalt/backups/sessions/<account>`. A name that is not a plain file
+  in both, or a move that fails, leaves the account's folder as it is and the
+  sync reports it.
 - `skills` and `plugins` are linked entry by entry, not as whole folders. The
   account gets a real `skills/` and `plugins/` folder and every entry of the
   shared one is linked into it, except `synced` and `.trash` (and
