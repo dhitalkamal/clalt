@@ -28,6 +28,7 @@ clalt remove <name> --delete
 clalt rename <old> <new>   change the label only, the folder never moves
 clalt list                 accounts with their live sign-in state
 clalt whoami               which account this shell is in
+clalt status --json        the accounts and their folders, for other tools
 clalt doctor               check claude, the accounts and leftovers of v0.1.0
                            (only reports, never changes anything)
 clalt migrate [--dry-run]  copy history from per-account profile folders into
@@ -175,6 +176,11 @@ clalt remove <name>        sign out unless claude says nobody is signed in, then
 clalt remove <name> --delete   sign out, then delete the folder and the record
 clalt rename <old> <new>   label only, the folder never moves
 ```
+
+`status --json` is for other tools, such as deskside. It never asks claude and
+never prints an email: `{"version": 1, "accounts": [{"id", "label",
+"configDir", "default"}]}`. Fields may be added; a new `version` means a
+format older readers should not trust.
 
 `list` asks claude about every account, a few at a time, and shows `unknown`
 with the reason when it cannot get an answer. `list --json` gives `id`,
