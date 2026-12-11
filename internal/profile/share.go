@@ -3,7 +3,7 @@ package profile
 // claude keeps live per-account state in these folders, so they are never
 // linked even though every other folder is.
 var perAccountDirs = map[string]bool{
-	"sessions": true, "daemon": true, "jobs": true, "backups": true,
+	"daemon": true, "jobs": true, "backups": true,
 	"cache": true, "statsig": true, "telemetry": true, "downloads": true,
 }
 
@@ -13,6 +13,13 @@ var sharedFiles = map[string]bool{
 	"settings.json": true, "settings.local.json": true, "CLAUDE.md": true,
 	"keybindings.json": true, "history.jsonl": true,
 }
+
+// mergeDirs are linked folders whose content an account made before they were
+// shared is moved into the shared folder instead of being kept in the way.
+// sessions is claude's registry of running sessions and their messaging keys:
+// sessions only find and message each other through one registry, so it is
+// shared by every account.
+var mergeDirs = map[string]bool{"sessions": true}
 
 var neverLink = map[string]bool{".credentials.json": true, ".claude.json": true}
 

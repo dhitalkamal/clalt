@@ -86,7 +86,7 @@ func sharedFixture(t *testing.T) (root, shared string) {
 	t.Helper()
 	root = t.TempDir()
 	shared = filepath.Join(root, "shared")
-	for _, d := range []string{"commands", "agents", "projects", "sessions", "cache"} {
+	for _, d := range []string{"commands", "agents", "projects", "jobs", "cache"} {
 		mkdirT(t, filepath.Join(shared, d))
 	}
 	for _, f := range []string{"settings.json", "CLAUDE.md", "history.jsonl", ".credentials.json", ".claude.json", "stats-cache.json"} {

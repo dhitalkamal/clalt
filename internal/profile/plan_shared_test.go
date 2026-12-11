@@ -71,7 +71,7 @@ func TestPlanLeavesTheTreeUntouched(t *testing.T) {
 	root, shared := sharedFixture(t)
 	profileDir := filepath.Join(root, "acct")
 	linkAll(t, profileDir, shared)
-	mustSymlink(t, filepath.Join(shared, "sessions"), filepath.Join(profileDir, "sessions"))
+	mustSymlink(t, filepath.Join(shared, "jobs"), filepath.Join(profileDir, "jobs"))
 	writeT(t, filepath.Join(profileDir, "stray.txt"), "x")
 	before := listTree(t, root)
 

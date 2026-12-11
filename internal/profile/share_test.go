@@ -16,7 +16,7 @@ func TestShareable(t *testing.T) {
 		{"skills", true, false},
 		{"plugins", true, false},
 		{"a-folder-added-next-week", true, true},
-		{"sessions", true, false},
+		{"sessions", true, true},
 		{"daemon", true, false},
 		{"jobs", true, false},
 		{"backups", true, false},

@@ -105,7 +105,7 @@ func TestPlanWithFoldersLeavesWhatTheHomeHasAlone(t *testing.T) {
 // a name that is not linked whole has no folder to make up: the plan would be a
 // guess, so it is an error
 func TestPlanWithFoldersRefusesANameThatIsNotLinkedWhole(t *testing.T) {
-	for _, name := range []string{"skills", "plugins", "sessions", ".credentials.json"} {
+	for _, name := range []string{"skills", "plugins", "jobs", ".credentials.json"} {
 		t.Run(name, func(t *testing.T) {
 			root, shared := sharedWithoutProjects(t)
 
