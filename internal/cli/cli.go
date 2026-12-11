@@ -62,6 +62,8 @@ func run(app *App, args []string) int {
 	switch cmd {
 	case "version", "--version", "-v":
 		err = app.cmdVersion(cmdArgs)
+	case "status":
+		err = app.cmdStatus(cmdArgs)
 	case "list", "ls":
 		err = app.cmdList(cmdArgs)
 	case "whoami", "current":
@@ -159,6 +161,7 @@ usage:
                               (--force skips the confirmation)
   clalt rename <old> <new>    change the label only, the folder never moves
   clalt list                  accounts with their live sign-in state
+  clalt status [--json]       accounts and their folders, for other tools
   clalt whoami                which account this shell is in
   clalt doctor                check claude, the accounts and leftovers of v0.1.0
                               (only reports, never changes anything)
