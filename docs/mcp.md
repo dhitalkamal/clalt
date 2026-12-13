@@ -1,8 +1,8 @@
 # MCP server and Claude Code plugin
 
 `clalt mcp` is a read-only MCP server. It lets you ask Claude Code things like
-"how much of my 5-hour window is left?" or "what did I do today?" and get
-the answer from your own clalt data.
+"how much of my 5-hour window is left?" and get the answer from your own
+clalt data.
 
 It speaks JSON-RPC over stdin and stdout (the MCP stdio transport), opens no
 port, and changes nothing: no account, session or file of claude is touched,
@@ -21,22 +21,14 @@ JSON for the model.
 - `best_account`: the account with the most 5h room now, and `why`. An account
   with no 5h reading, or with its 7d window used up, is not picked. Ties go to
   the lighter week. `best` is null when nothing qualifies.
-- `sessions`: running sessions with account, project folder name, model, state
-  (`busy`, `idle`, `needs-you`, `starting`), the needs-you reason, and subagent
-  counts (`total`, `running`). Prompt text and subagent labels are left out.
-- `today`: what each account and project did on a day: sessions, tokens, cost,
-  active minutes, tool calls, failure count and the five most used tools. Takes
-  an optional `day` as `YYYY-MM-DD` (local day, today when left out). File
-  names and failure text are left out.
 
 A tool that fails answers with `isError: true` and a short message, not a
 crash. Paths and error details are never put in the message.
 
 ## Privacy
 
-- Only the data `clalt office` already shows is read: the registry and the
-  live feed (limits and session states), and the transcripts for the day
-  summary.
+- Only clalt's own data is read: the account list, the session registry and
+  the live feed (limits and session states).
 - Credential, keychain and token files are never read.
 - Email addresses are never printed: an account is named by its label, and a
   label with an at sign is cut there.

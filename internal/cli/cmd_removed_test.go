@@ -17,6 +17,8 @@ func TestRemovedCommandsExitTwoWithOneLine(t *testing.T) {
 		{[]string{"export", "backup.clalt"}, "no secrets"},
 		{[]string{"import", "backup.clalt"}, "no secrets"},
 		{[]string{"crew", "start", "work"}, "no longer managed"},
+		{[]string{"office"}, "moved to its own tool, deskside"},
+		{[]string{"office", "autostart", "off"}, "'clalt doctor' shows an old office job"},
 	}
 	for _, c := range cases {
 		t.Run(strings.Join(c.args, " "), func(t *testing.T) {

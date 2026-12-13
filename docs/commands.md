@@ -48,12 +48,6 @@ clalt budget [name]        show or set per-account spend caps
 clalt usage [name]         local usage stats
 clalt dashboard            full-screen dashboard of accounts, sessions and usage
 clalt dashboard --demo     the dashboard on made-up data, touches no account
-clalt office               live 3D garden campus of your agents in the browser
-                           (--port N, --no-open, --template rows|village|river|street|hall)
-clalt office on|off|open|status [--link]|autostart on|off|status
-                           run the office in the background, start it at login
-clalt office layout list|use <name>|export <name> [file]|import <file>|reset
-                           the office floor plans
 clalt mcp                  read-only MCP server for Claude Code (docs/mcp.md)
 clalt version              print build version (--json for machine-readable)
 ```
@@ -238,13 +232,6 @@ session to another account at its next pause. All three are in
 `clalt dashboard` are described in [dashboard.md](dashboard.md), with
 [budgets](dashboard.md#budgets) and [sessions](dashboard.md#sessions) each in a
 section of their own. They take and show labels like the other commands.
-
-## Office
-
-`clalt office [--port N] [--no-open] [--edit] [--template <id>]` opens a live 3D office of your
-agents in the browser, on this machine only and watch only (`--edit` adds build
-mode). `clalt office layout list|use|export|import|reset` manages the floor
-plans. Both are described in [office.md](office.md).
 
 ## Timeouts
 

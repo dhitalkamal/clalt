@@ -1,5 +1,5 @@
 // Package mcp is clalt's read-only MCP server: JSON-RPC 2.0 over stdio, one
-// message per line, with four tools that read the same sources as the office.
+// message per line, with two tools that report the limits of clalt's accounts.
 // it writes nothing to disk and opens no port. stdout carries protocol lines
 // only; anything else goes through Backend.Logf to stderr.
 package mcp
@@ -14,8 +14,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/dhitalkamal/clalt/internal/office"
-	"github.com/dhitalkamal/clalt/internal/office/summary"
+	"github.com/dhitalkamal/clalt/internal/limits"
 	"github.com/dhitalkamal/clalt/internal/version"
 )
 
@@ -39,11 +38,10 @@ const (
 	codeUnsupported = -32022
 )
 
-// Backend is everything the tools read. Snapshot is office.Build over the real
-// sources, Day is the office summary service. Now and Logf may be nil.
+// Backend is everything the tools read. Accounts is limits.Build over the real
+// sources. Now and Logf may be nil.
 type Backend struct {
-	Snapshot func() (office.Snapshot, error)
-	Day      func(day string) (summary.Summary, error)
+	Accounts func() ([]limits.AccountOut, error)
 	Now      func() time.Time
 	Logf     func(format string, args ...any)
 }

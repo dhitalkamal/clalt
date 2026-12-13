@@ -15,6 +15,7 @@ var goneCommands = map[string]string{
 	"export":    "clalt export is gone: accounts hold no secrets now, so there is nothing to back up",
 	"crew":      "clalt crew was removed; Kiro Crew gateways are no longer managed by clalt",
 	"import":    "clalt import is gone: accounts hold no secrets now, so there is nothing to restore",
+	"office":    "clalt office moved to its own tool, deskside: 'clalt doctor' shows an old office job that is still installed",
 }
 
 var goneFlags = map[string]map[string]string{

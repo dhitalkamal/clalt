@@ -31,7 +31,7 @@ func (a *App) cmdMove(args []string) error {
 	if err != nil {
 		return err
 	}
-	out, err := a.requestMove(ref, label, false)
+	out, err := a.requestMove(ref, label)
 	if err != nil {
 		return err
 	}
@@ -60,9 +60,8 @@ type moveOutcome struct {
 }
 
 // requestMove makes every check that can be made from here and leaves the
-// request. exact says ref must be the whole handle, which the office wants: it
-// names a session it already knows. the office page uses this too.
-func (a *App) requestMove(ref, label string, exact bool) (moveOutcome, error) {
+// request.
+func (a *App) requestMove(ref, label string) (moveOutcome, error) {
 	if !moveSupported {
 		return moveOutcome{}, errors.New("moving a session is not supported on windows: claude cannot be asked to end cleanly there")
 	}
@@ -74,7 +73,7 @@ func (a *App) requestMove(ref, label string, exact bool) (moveOutcome, error) {
 	if err != nil {
 		return moveOutcome{}, err
 	}
-	rec, err := matchRecord(recs, ref, exact)
+	rec, err := wrapper.Match(recs, ref)
 	if err != nil {
 		return moveOutcome{}, err
 	}
@@ -123,19 +122,6 @@ func (a *App) requestMove(ref, label string, exact bool) (moveOutcome, error) {
 		return moveOutcome{}, err
 	}
 	return out, nil
-}
-
-// matchRecord is wrapper.Match, or with exact only the record of that handle.
-func matchRecord(recs []wrapper.Record, ref string, exact bool) (wrapper.Record, error) {
-	if !exact {
-		return wrapper.Match(recs, ref)
-	}
-	for _, r := range recs {
-		if r.Handle == ref {
-			return r, nil
-		}
-	}
-	return wrapper.Record{}, fmt.Errorf("no running session %s", clean(ref))
 }
 
 func parseMoveArgs(args []string) (ref, label string, err error) {

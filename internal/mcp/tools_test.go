@@ -9,52 +9,27 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dhitalkamal/clalt/internal/office"
-	"github.com/dhitalkamal/clalt/internal/office/summary"
+	"github.com/dhitalkamal/clalt/internal/limits"
 )
 
 var t0 = time.Date(2026, 10, 28, 12, 0, 0, 0, time.UTC)
 
-func win(pct float64, in time.Duration) *office.WindowOut {
-	return &office.WindowOut{UsedPct: pct, ResetsAt: t0.Add(in)}
+func win(pct float64, in time.Duration) *limits.WindowOut {
+	return &limits.WindowOut{UsedPct: pct, ResetsAt: t0.Add(in)}
 }
 
 // fake is a backend over made-up accounts: work is busy, play has room.
 func fake() Backend {
 	fill := t0.Add(90 * time.Minute)
-	snap := office.Snapshot{
-		V: 1,
-		Accounts: []office.AccountOut{
-			{ID: "acc-1", Label: "play", Limits: office.LimitsOut{FiveHour: win(20, 4*time.Hour), SevenDay: win(10, 100*time.Hour)}},
-			{ID: "acc-2", Label: "work", Limits: office.LimitsOut{FiveHour: win(70, time.Hour), SevenDay: win(40, 50*time.Hour)},
-				Forecast: office.ForecastOut{FiveHourAt: &fill, PacePctPerHour: 22.5}},
-			{ID: "acc-3", Label: "idle-acct"},
-		},
-		Sessions: []office.SessionOut{
-			{Handle: "h1", Account: "work", Project: "api", Model: "opus", State: "busy", StartedAt: t0,
-				Subagents: []office.Subagent{{ID: "s1", Type: "explore", Label: "secret prompt text", State: "running"}, {ID: "s2", State: "done"}}},
-			{Handle: "h2", Account: "play", Project: "site", State: "needs-you", NeedsYouReason: "permission_prompt", StartedAt: t0, Subagents: []office.Subagent{}},
-			{Handle: "h3", Account: "play", Project: "site", State: "idle", StartedAt: t0, Subagents: []office.Subagent{}},
-		},
+	accts := []limits.AccountOut{
+		{ID: "acc-1", Label: "play", Limits: limits.LimitsOut{FiveHour: win(20, 4*time.Hour), SevenDay: win(10, 100*time.Hour)}},
+		{ID: "acc-2", Label: "work", Limits: limits.LimitsOut{FiveHour: win(70, time.Hour), SevenDay: win(40, 50*time.Hour)},
+			Forecast: limits.ForecastOut{FiveHourAt: &fill, PacePctPerHour: 22.5}},
+		{ID: "acc-3", Label: "idle-acct"},
 	}
 	return Backend{
 		Now:      func() time.Time { return t0 },
-		Snapshot: func() (office.Snapshot, error) { return snap, nil },
-		Day: func(day string) (summary.Summary, error) {
-			if day == "" {
-				day = "2026-10-28"
-			}
-			if day == "boom" {
-				return summary.Summary{}, errors.New("disk on fire at /Users/me/secret")
-			}
-			st := summary.Stats{Sessions: 2, Tokens: 1200, Cost: 1.5, ActiveMinutes: 30, ToolCalls: 9, FailureCount: 1,
-				Files:    []summary.Count{{Name: "private.txt", Count: 3}},
-				Failures: []summary.Failure{{Tool: "Bash", Text: "secret failure text", Count: 1}},
-				Tools:    []summary.Count{{Name: "Read", Count: 5}}}
-			return summary.Summary{V: 1, Day: day, Totals: st, Accounts: []summary.AccountOut{
-				{ID: "acc-2", Label: "me@example.com", Stats: st, Projects: []summary.ProjectOut{{Name: "api", Stats: st}}},
-			}}, nil
-		},
+		Accounts: func() ([]limits.AccountOut, error) { return accts, nil },
 	}
 }
 
@@ -120,26 +95,9 @@ func TestToolsListIsTheReadOnlySet(t *testing.T) {
 		}
 	}
 	sort.Strings(names)
-	want := []string{"best_account", "limits", "sessions", "today"}
+	want := []string{"best_account", "limits"}
 	if strings.Join(names, ",") != strings.Join(want, ",") {
 		t.Errorf("tools = %v, want exactly %v (read-only, nothing that writes)", names, want)
-	}
-}
-
-func TestTodayInputSchemaTakesAnOptionalDay(t *testing.T) {
-	got := talk(t, fake(), `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)
-	for _, x := range got[0].Result["tools"].([]any) {
-		m := x.(map[string]any)
-		sch := m["inputSchema"].(map[string]any)
-		props, _ := sch["properties"].(map[string]any)
-		if m["name"] == "today" {
-			day := props["day"].(map[string]any)
-			if day["type"] != "string" || sch["required"] != nil {
-				t.Errorf("today schema = %v", sch)
-			}
-		} else if len(props) != 0 || sch["additionalProperties"] != false {
-			t.Errorf("%v schema = %v, want no arguments", m["name"], sch)
-		}
 	}
 }
 
@@ -185,9 +143,9 @@ func TestBestAccountPicksTheMostFiveHourRoom(t *testing.T) {
 
 func TestBestAccountSkipsAWeekExhaustedAccount(t *testing.T) {
 	b := fake()
-	snap, _ := b.Snapshot()
-	snap.Accounts[0].Limits.SevenDay = win(100, 10*time.Hour)
-	b.Snapshot = func() (office.Snapshot, error) { return snap, nil }
+	accts, _ := b.Accounts()
+	accts[0].Limits.SevenDay = win(100, 10*time.Hour)
+	b.Accounts = func() ([]limits.AccountOut, error) { return accts, nil }
 	best := payload(t, call(t, b, "best_account", `{}`))["best"].(map[string]any)
 	if best["label"] != "work" {
 		t.Errorf("best = %v, want work since play has used its week", best)
@@ -195,8 +153,8 @@ func TestBestAccountSkipsAWeekExhaustedAccount(t *testing.T) {
 }
 
 func TestBestAccountWithNoReadingsSaysSo(t *testing.T) {
-	b := Backend{Now: fake().Now, Snapshot: func() (office.Snapshot, error) {
-		return office.Snapshot{Accounts: []office.AccountOut{{ID: "a", Label: "solo"}}}, nil
+	b := Backend{Now: fake().Now, Accounts: func() ([]limits.AccountOut, error) {
+		return []limits.AccountOut{{ID: "a", Label: "solo"}}, nil
 	}}
 	res := call(t, b, "best_account", `{}`)
 	p := payload(t, res)
@@ -208,85 +166,9 @@ func TestBestAccountWithNoReadingsSaysSo(t *testing.T) {
 	}
 }
 
-func TestSessionsCountsStatesAndSubagentsWithoutText(t *testing.T) {
-	res := call(t, fake(), "sessions", `{}`)
-	raw := strings.Join(texts(t, res), "\n")
-	if strings.Contains(raw, "secret prompt text") {
-		t.Errorf("a subagent label leaked: %s", raw)
-	}
-	p := payload(t, res)
-	list := p["sessions"].([]any)
-	if len(list) != 3 {
-		t.Fatalf("sessions = %d", len(list))
-	}
-	first := list[0].(map[string]any)
-	sub := first["subagents"].(map[string]any)
-	if first["project"] != "api" || first["state"] != "busy" || sub["running"] != 1.0 || sub["total"] != 2.0 {
-		t.Errorf("first = %v", first)
-	}
-	if list[1].(map[string]any)["needsYouReason"] != "permission_prompt" {
-		t.Errorf("needs-you reason missing: %v", list[1])
-	}
-	line := texts(t, res)[0]
-	if !strings.Contains(line, "3 sessions") || !strings.Contains(line, "1 needs-you") || !strings.Contains(line, "1 subagent running") {
-		t.Errorf("summary = %q", line)
-	}
-}
-
-func TestSessionsWithNoneRunning(t *testing.T) {
-	b := Backend{Snapshot: func() (office.Snapshot, error) { return office.Snapshot{}, nil }}
-	res := call(t, b, "sessions", `{}`)
-	if !strings.Contains(texts(t, res)[0], "no running sessions") {
-		t.Errorf("summary = %q", texts(t, res)[0])
-	}
-	if payload(t, res)["sessions"] == nil {
-		t.Errorf("sessions must be [] not null")
-	}
-}
-
-func TestTodayIsCompactAndDropsFilesAndFailureText(t *testing.T) {
-	res := call(t, fake(), "today", `{}`)
-	raw := strings.Join(texts(t, res), "\n")
-	for _, bad := range []string{"private.txt", "secret failure text", "me@example.com"} {
-		if strings.Contains(raw, bad) {
-			t.Errorf("today leaked %q: %s", bad, raw)
-		}
-	}
-	p := payload(t, res)
-	acc := p["accounts"].([]any)[0].(map[string]any)
-	if acc["label"] != "me" || acc["tokens"] != 1200.0 || acc["projects"].([]any)[0].(map[string]any)["name"] != "api" {
-		t.Errorf("account = %v", acc)
-	}
-	if p["day"] != "2026-10-28" {
-		t.Errorf("day = %v", p["day"])
-	}
-}
-
-func TestTodayPassesTheDayThrough(t *testing.T) {
-	p := payload(t, call(t, fake(), "today", `{"day":"2026-10-01"}`))
-	if p["day"] != "2026-10-01" {
-		t.Errorf("day = %v", p["day"])
-	}
-}
-
 func TestToolFailuresAreToolErrorsNotProtocolErrors(t *testing.T) {
-	cases := []struct{ name, tool, args string }{
-		{"bad day", "today", `{"day":"yesterday"}`},
-		{"day of the wrong type", "today", `{"day":5}`},
-		{"backend error", "today", `{"day":"boom"}`},
-	}
-	for _, c := range cases {
-		res := call(t, fake(), c.tool, c.args)
-		if res["isError"] != true {
-			t.Errorf("%s: isError = %v, want true: %v", c.name, res["isError"], res)
-			continue
-		}
-		if tx := strings.Join(texts(t, res), ""); strings.Contains(tx, "/Users/me") {
-			t.Errorf("%s: the error leaked a path: %s", c.name, tx)
-		}
-	}
-	b := Backend{Snapshot: func() (office.Snapshot, error) { return office.Snapshot{}, errors.New("no state at /home/x") }}
-	for _, tool := range []string{"limits", "best_account", "sessions"} {
+	b := Backend{Accounts: func() ([]limits.AccountOut, error) { return nil, errors.New("no state at /home/x") }}
+	for _, tool := range []string{"limits", "best_account"} {
 		res := call(t, b, tool, `{}`)
 		if res["isError"] != true || strings.Contains(strings.Join(texts(t, res), ""), "/home/x") {
 			t.Errorf("%s: %v", tool, res)
@@ -308,13 +190,25 @@ func TestUnknownToolAndBadParamsAreProtocolErrors(t *testing.T) {
 
 func TestNoToolEverPrintsAnEmail(t *testing.T) {
 	b := fake()
-	snap, _ := b.Snapshot()
-	snap.Accounts[0].Label = "me@example.com"
-	b.Snapshot = func() (office.Snapshot, error) { return snap, nil }
+	accts, _ := b.Accounts()
+	accts[0].Label = "me@example.com"
+	b.Accounts = func() ([]limits.AccountOut, error) { return accts, nil }
 	for _, tool := range []string{"limits", "best_account"} {
 		tx := strings.Join(texts(t, call(t, b, tool, `{}`)), "")
 		if strings.Contains(tx, "@") {
 			t.Errorf("%s printed an at sign: %s", tool, tx)
+		}
+	}
+}
+
+func TestLimitsAndBestAccountTakeNoArguments(t *testing.T) {
+	got := talk(t, fake(), `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)
+	for _, x := range got[0].Result["tools"].([]any) {
+		m := x.(map[string]any)
+		sch := m["inputSchema"].(map[string]any)
+		props, _ := sch["properties"].(map[string]any)
+		if len(props) != 0 || sch["additionalProperties"] != false {
+			t.Errorf("%v schema = %v, want no arguments", m["name"], sch)
 		}
 	}
 }

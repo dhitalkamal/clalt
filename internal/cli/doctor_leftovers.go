@@ -36,6 +36,9 @@ func (a *App) leftoverChecks() []checkResult {
 		}
 		add(filepath.IsAbs(base), "oldKeepalive", func() checkResult { return keepaliveCheck(goos) })
 	}
+	if runtime.GOOS == "darwin" {
+		add(filepath.IsAbs(homeDir()), "oldOfficeJob", func() checkResult { return officeJobCheck(runtime.GOOS) })
+	}
 	add(claltKnown, "oldKeepaliveMarkers", func() checkResult { return markersCheck(runtime.GOOS) })
 	if oldCredentialsMatter(runtime.GOOS) {
 		checks = append(checks, credentialsCheck())
