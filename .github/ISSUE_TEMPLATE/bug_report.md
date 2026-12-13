@@ -14,6 +14,5 @@ Versions:
 - clalt version:
 - claude --version:
 - OS:
-- for the office: template and browser
 
-Logs or console errors (remove any token or link first):
+Logs (remove any token or link first):

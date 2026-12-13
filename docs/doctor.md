@@ -54,7 +54,8 @@ right after upgrading from v0.1.0, exits 0 with warnings.
   when it was checked; `clalt feed status` refreshes it.
 - Leftovers of the old design: the token vault, the old profile folders, the
   old keepalive job and the marker files it left in `~/.config/clalt/`, and on
-  macOS a `~/.claude/.credentials.json`. What to delete is in
+  macOS the old office autostart job (the office is now its own tool,
+  deskside) and a `~/.claude/.credentials.json`. What to delete is in
   [upgrading.md](upgrading.md).
   - Old profile folders are a warning for as long as one is in
     `~/.config/clalt/profiles/`. v0.1.0 staged a plaintext login in some of them

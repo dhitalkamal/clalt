@@ -2,8 +2,11 @@
 
 Keep your Claude accounts apart in Claude Code, for example a personal account
 and your work account. Sign each one in, start sessions for any of them (in
-parallel) from one CLI, and see usage per account in a dashboard and a live 3D
-office of your agents. macOS and Linux; Windows is best effort.
+parallel) from one CLI, and see usage per account in a dashboard. macOS and
+Linux; Windows is best effort.
+
+The live 3D office of your agents that clalt used to have is now its own
+tool, deskside.
 
 Unofficial community tool, not affiliated with Anthropic.
 
@@ -72,40 +75,9 @@ clalt dashboard --demo     # the same on made-up data, touches no account
 
 Keys are listed in [docs/dashboard.md](docs/dashboard.md).
 
-### 5. Office
+### 5. Optional: the feed for plain claude
 
-```
-clalt office               # live 3D garden campus of your agents, in the browser
-clalt office on            # same, in the background (also off, open, status)
-```
-
-It prints a link with a one-run token and opens it. Press Ctrl-C to stop it, or
-use `on` and `off` to run it with no terminal open. Pick the default template in
-the page's settings. Build mode (change the floor plan) opens from the page.
-
-Templates: `hall` (the default), `rows`, `village`, `river` and `street`. Pick
-one for a run with `--template <id>`, or set the default in the page's Settings.
-
-Navigation on the page (the sky camera, the default):
-
-```
-W A S D, arrows   move over the campus      Q E        turn
-R, C              higher, lower             wheel      zoom to the cursor
-left drag         grab the ground           right drag turn and tilt
-double-click      fly to that spot          Home       back to the overview
-G                 ground level: walk        V          first or third person
-F                 follow the agent under the cursor or selected
-Esc               leave ground or follow, or go to the overview
-1-5               templates
-P                 auto spin                 L          labels
-```
-
-More in [docs/office.md](docs/office.md). To open the office from your phone or
-another computer, see [docs/office-remote.md](docs/office-remote.md).
-
-### 6. Optional: the feed for plain claude
-
-`clalt run` sessions feed the dashboard and the office on their own. To include
+`clalt run` sessions feed the dashboard on their own. To include
 sessions you start with plain `claude` (config in `~/.claude`), run:
 
 ```
@@ -119,10 +91,10 @@ then adds clalt's hooks and status line to it, after your own. Your hooks and
 status line keep running. It does not change anything else, and it is refused
 on Windows. Details in [docs/feed.md](docs/feed.md).
 
-### 7. Optional: the Claude Code plugin
+### 6. Optional: the Claude Code plugin
 
-`clalt mcp` is a read-only MCP server, so Claude can tell you your usage per
-account, your running sessions and what you did today. Install it as a plugin
+`clalt mcp` is a read-only MCP server, so Claude can tell you the limits of
+each account and which one has the most room. Install it as a plugin
 from inside Claude Code:
 
 ```
@@ -150,12 +122,7 @@ history in `~/.claude` is never touched.
 - clalt only reads the files Claude Code keeps on your machine: its transcripts
   (for usage), its session hooks and `claude auth status`. It stores no prompts,
   no replies and no tokens, and never reads a credential file or the keychain.
-- The office server listens on 127.0.0.1 only, with a new random token per run.
-  The page loads nothing from the internet. Anyone who has the link while it
-  runs can look at it, so do not paste it in a chat.
-- Nothing is sent anywhere by clalt itself. The one exception is opt-in: with
-  remote access set up ([docs/office-remote.md](docs/office-remote.md)), the
-  office fetches Cloudflare's public signing keys to check logins.
+- Nothing is sent anywhere by clalt itself.
 - clalt runs the official claude binary, unmodified. Every sign-in happens in
   claude's own login flow, and clalt never sees a token.
 
@@ -237,13 +204,6 @@ The details are in `docs/`, one file per subject:
   per-account profile folders into the shared history
 - [docs/dashboard.md](docs/dashboard.md): usage, [budgets](docs/dashboard.md#budgets),
   [sessions](docs/dashboard.md#sessions) and the dashboard, with its keys
-- [docs/office.md](docs/office.md): `clalt office`, the live 3D office of your
-  agents, its controls and what it shows
-- [docs/office-idle.md](docs/office-idle.md): what idle agents do, and how to choose
-- [docs/office-remote.md](docs/office-remote.md): opening the office from another
-  device through a Cloudflare Tunnel
-- [docs/office-versions.md](docs/office-versions.md): how two office tabs save
-  without overwriting each other
 - [docs/mcp.md](docs/mcp.md): `clalt mcp` and the Claude Code plugin
 - [docs/extras.md](docs/extras.md): `clalt resume`, `clalt launch`, `clalt jump`
   and the needs-you alerts

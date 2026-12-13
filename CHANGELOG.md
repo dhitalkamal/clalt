@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Removed
+
+- The office moved out of clalt into its own tool, deskside. `clalt office`
+  and its subcommands, the PR reviews, the Copilot sessions, the office
+  layouts and the office page are gone; `clalt office` now exits with a line
+  that says so. The `sessions` and `today` tools of `clalt mcp` went with
+  it: the server keeps `limits` and `best_account`. Accounts, `clalt run`,
+  the feed, the status line and the dashboard are unchanged.
+- On macOS, `clalt doctor` reports the office autostart job if it is still
+  installed and says how to remove it. Run `clalt office autostart off` with
+  your current clalt before you upgrade and there is nothing to remove.
+
 ### Changed
 
 - Every account now shares claude's sessions folder, so sessions of different

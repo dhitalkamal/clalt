@@ -11,9 +11,6 @@ version`) and your OS. You should get an answer within a week.
 
 ## What is in scope
 
-- the office server (`clalt office`): the run token, the loopback-only
-  listener, and the opt-in remote login through Cloudflare Access
-  (docs/office-remote.md)
 - anything that makes clalt read or print a credential, a token or the
   keychain, which it is designed never to do
 - the MCP server (`clalt mcp`) and the hooks `clalt feed install` adds

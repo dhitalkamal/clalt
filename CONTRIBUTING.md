@@ -5,8 +5,7 @@ Bug reports, ideas and pull requests are welcome.
 ## Reporting a bug
 
 Open an issue with `clalt version`, `claude --version`, your OS, what you ran
-and what happened. For the office, say which template and browser, and paste
-any console error. Security problems go through SECURITY.md instead.
+and what happened. Security problems go through SECURITY.md instead.
 
 ## Pull requests
 
@@ -14,8 +13,7 @@ any console error. Security problems go through SECURITY.md instead.
 - branch names: `feat/<slug>`, `fix/<slug>` or `chore/<slug>`
 - commit messages: imperative, lowercase, under 72 characters
 - add a test that fails without your change; behaviour changes need one
-- run `make check` before pushing (gofmt, vet, Go tests, the office JS tests
-  and the build)
+- run `make check` before pushing (gofmt, vet, Go tests and the build)
 - keep one concern per pull request
 
 ## Tests never touch your real setup

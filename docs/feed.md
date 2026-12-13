@@ -39,9 +39,8 @@ report: for each window the later reset wins, and inside a window the higher use
 
 ## The readings log
 
-The files in `accounts/` keep only the latest reading. So that the office can
-chart the percents over time, every time the feed records a limit reading for an
-account it also appends one line to
+The files in `accounts/` keep only the latest reading. Every time the feed
+records a limit reading for an account it also appends one line to
 `~/.config/clalt/feed/readings/<id>.jsonl` (folder mode 0700, file mode 0600):
 
     {"t":"2026-10-23T12:00:00Z","fiveHour":41.5,"fiveHourResetsAt":"2026-10-23T14:00:00Z","sevenDay":12,"sevenDayResetsAt":"2026-10-25T12:00:00Z"}
@@ -63,8 +62,7 @@ the folder, so the session stays `starting` until then.
 
 ## Subagents
 
-The session feed record also holds `subagents`, a list the office draws as
-characters: `{"id", "type", "label", "state": "running"|"done", "startedAt",
+The session feed record also holds `subagents`, the subagents the hooks saw: `{"id", "type", "label", "state": "running"|"done", "startedAt",
 "endedAt"}` (`endedAt` is left out while running, and the whole list while the
 session has had no subagent). Hooks used: `SubagentStart` (`agent_id`,
 `agent_type`), `SubagentStop` (`agent_id`, `agent_type`) and `PreToolUse` with
