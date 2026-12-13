@@ -15,7 +15,7 @@ const (
 	maxLabelRunes   = 80
 )
 
-// Subagent is one subagent of a session, as the office draws it.
+// Subagent is one subagent of a session, as the hooks recorded it.
 type Subagent struct {
 	ID        string     `json:"id"`
 	Type      string     `json:"type"`
