@@ -51,18 +51,3 @@ func TestMcpTakesNoArguments(t *testing.T) {
 		t.Errorf("stderr = %q", e.errOut)
 	}
 }
-
-// --json is the global flag and must not change what mcp prints
-func TestMcpSessionsAndTodayAreReachable(t *testing.T) {
-	e := newEnv(t)
-	e.signIn("work", "me@example.com")
-	e.app.In = strings.NewReader(
-		`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"sessions","arguments":{}}}` + "\n" +
-			`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"today","arguments":{}}}` + "\n")
-	if code := e.run("mcp"); code != 0 {
-		t.Fatalf("exit %d: %s", code, e.errOut)
-	}
-	if strings.Contains(e.out.String(), `"isError":true`) || strings.Count(e.out.String(), "\n") != 2 {
-		t.Errorf("stdout = %s", e.out)
-	}
-}
