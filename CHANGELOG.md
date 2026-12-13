@@ -15,8 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   it: the server keeps `limits` and `best_account`. Accounts, `clalt run`,
   the feed, the status line and the dashboard are unchanged.
 - On macOS, `clalt doctor` reports the office autostart job if it is still
-  installed and says how to remove it. Run `clalt office autostart off` with
-  your current clalt before you upgrade and there is nothing to remove.
+  installed and says how to remove it. Run `clalt office off` and
+  `clalt office autostart off` with your current clalt before you upgrade and
+  there is nothing to remove.
 
 ### Changed
 

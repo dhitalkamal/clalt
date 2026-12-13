@@ -200,3 +200,15 @@ func TestNoToolEverPrintsAnEmail(t *testing.T) {
 		}
 	}
 }
+
+func TestLimitsAndBestAccountTakeNoArguments(t *testing.T) {
+	got := talk(t, fake(), `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)
+	for _, x := range got[0].Result["tools"].([]any) {
+		m := x.(map[string]any)
+		sch := m["inputSchema"].(map[string]any)
+		props, _ := sch["properties"].(map[string]any)
+		if len(props) != 0 || sch["additionalProperties"] != false {
+			t.Errorf("%v schema = %v, want no arguments", m["name"], sch)
+		}
+	}
+}

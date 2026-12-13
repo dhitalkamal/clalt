@@ -25,7 +25,12 @@ that vault any more, so:
      a scheduled task that no file shows. The job calls `clalt keepalive`, which
      is gone, so until it is removed it only fails;
    - the marker files `keepalive.auto` and `keepalive.disabled` in
-     `~/.config/clalt/`.
+     `~/.config/clalt/`;
+   - on macOS, the old office job, if `clalt office autostart on` installed
+     it: `launchctl bootout gui/$(id -u)/com.dhitalkamal.clalt.office` and
+     delete `~/Library/LaunchAgents/com.dhitalkamal.clalt.office.plist`. The
+     office is now its own tool, deskside, so until it is removed the job only
+     fails.
 
    Right after the upgrade `clalt doctor` exits 0, with a warning for each
    account that is not signed in yet and for each of these leftovers.

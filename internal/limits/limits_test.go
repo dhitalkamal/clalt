@@ -244,3 +244,30 @@ func TestAnEndedOrStaleSessionIsNotLive(t *testing.T) {
 		t.Errorf("live = %v, want only the fresh plain claude session's account", live)
 	}
 }
+
+func TestEveryNameIsCleanedAndCapped(t *testing.T) {
+	f := newFixture(t)
+	f.accs = []Account{{ID: "wo\x1b[31mrk\x00", Label: "wo\x1b]0;pwned\x07rk\u202e\n" + strings.Repeat("x", 500)}}
+	out := f.build()
+	raw, _ := json.Marshal(out)
+	for _, bad := range []string{"\\u001b", "\\u0007", "\\u202e", "\\u0000", "\\n", "pwned"} {
+		if strings.Contains(string(raw), bad) {
+			t.Errorf("accounts contain %q: %s", bad, raw)
+		}
+	}
+	if n := len([]rune(out[0].Label)); n > maxName {
+		t.Errorf("label not capped: %d characters", n)
+	}
+}
+
+func TestADeadWrapperIsNotLive(t *testing.T) {
+	f := newFixture(t)
+	f.record("fedcba9876543210", "work", 999999999)
+	live, err := Sessions{Registry: f.reg, Feed: f.feed, Now: func() time.Time { return t0 }}.Live()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if live["work"] {
+		t.Errorf("live = %v, a session whose wrapper is gone is not live", live)
+	}
+}
