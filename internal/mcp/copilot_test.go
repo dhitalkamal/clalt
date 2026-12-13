@@ -6,37 +6,15 @@ import (
 	"github.com/dhitalkamal/clalt/internal/office"
 )
 
-// withCopilot is fake() plus the Copilot team and one of its sessions. the
-// team carries a limit on purpose: it must still be ignored.
+// withCopilot is fake() plus one Copilot session.
 func withCopilot() Backend {
 	b := fake()
 	snap, _ := b.Snapshot()
-	snap.Accounts = append(snap.Accounts, office.AccountOut{
-		ID: "~copilot", Label: "Copilot", Tool: "copilot", Limits: office.LimitsOut{FiveHour: win(1, 4*3600e9)},
-	})
 	snap.Sessions = append(snap.Sessions, office.SessionOut{
 		Handle: "cp-abc", Account: "~copilot", Tool: "copilot", Project: "site", State: "busy", StartedAt: t0, Subagents: []office.Subagent{},
 	})
 	b.Snapshot = func() (office.Snapshot, error) { return snap, nil }
 	return b
-}
-
-func TestLimitsAndBestAccountIgnoreTheCopilotTeam(t *testing.T) {
-	b := withCopilot()
-
-	accts := payload(t, call(t, b, "limits", `{}`))["accounts"].([]any)
-	if len(accts) != 3 {
-		t.Errorf("limits listed %d accounts", len(accts))
-	}
-	for _, a := range accts {
-		if a.(map[string]any)["id"] == "~copilot" {
-			t.Error("copilot in limits")
-		}
-	}
-	best := payload(t, call(t, b, "best_account", `{}`))["best"].(map[string]any)
-	if best["id"] != "acc-1" {
-		t.Errorf("best = %v", best)
-	}
 }
 
 func TestSessionsSayTheirTool(t *testing.T) {

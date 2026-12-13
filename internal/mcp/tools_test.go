@@ -9,27 +9,28 @@ import (
 	"testing"
 	"time"
 
+	"github.com/dhitalkamal/clalt/internal/limits"
 	"github.com/dhitalkamal/clalt/internal/office"
 	"github.com/dhitalkamal/clalt/internal/office/summary"
 )
 
 var t0 = time.Date(2026, 10, 28, 12, 0, 0, 0, time.UTC)
 
-func win(pct float64, in time.Duration) *office.WindowOut {
-	return &office.WindowOut{UsedPct: pct, ResetsAt: t0.Add(in)}
+func win(pct float64, in time.Duration) *limits.WindowOut {
+	return &limits.WindowOut{UsedPct: pct, ResetsAt: t0.Add(in)}
 }
 
 // fake is a backend over made-up accounts: work is busy, play has room.
 func fake() Backend {
 	fill := t0.Add(90 * time.Minute)
+	accts := []limits.AccountOut{
+		{ID: "acc-1", Label: "play", Limits: limits.LimitsOut{FiveHour: win(20, 4*time.Hour), SevenDay: win(10, 100*time.Hour)}},
+		{ID: "acc-2", Label: "work", Limits: limits.LimitsOut{FiveHour: win(70, time.Hour), SevenDay: win(40, 50*time.Hour)},
+			Forecast: limits.ForecastOut{FiveHourAt: &fill, PacePctPerHour: 22.5}},
+		{ID: "acc-3", Label: "idle-acct"},
+	}
 	snap := office.Snapshot{
 		V: 1,
-		Accounts: []office.AccountOut{
-			{ID: "acc-1", Label: "play", Limits: office.LimitsOut{FiveHour: win(20, 4*time.Hour), SevenDay: win(10, 100*time.Hour)}},
-			{ID: "acc-2", Label: "work", Limits: office.LimitsOut{FiveHour: win(70, time.Hour), SevenDay: win(40, 50*time.Hour)},
-				Forecast: office.ForecastOut{FiveHourAt: &fill, PacePctPerHour: 22.5}},
-			{ID: "acc-3", Label: "idle-acct"},
-		},
 		Sessions: []office.SessionOut{
 			{Handle: "h1", Account: "work", Project: "api", Model: "opus", State: "busy", StartedAt: t0,
 				Subagents: []office.Subagent{{ID: "s1", Type: "explore", Label: "secret prompt text", State: "running"}, {ID: "s2", State: "done"}}},
@@ -39,6 +40,7 @@ func fake() Backend {
 	}
 	return Backend{
 		Now:      func() time.Time { return t0 },
+		Accounts: func() ([]limits.AccountOut, error) { return accts, nil },
 		Snapshot: func() (office.Snapshot, error) { return snap, nil },
 		Day: func(day string) (summary.Summary, error) {
 			if day == "" {
@@ -185,9 +187,9 @@ func TestBestAccountPicksTheMostFiveHourRoom(t *testing.T) {
 
 func TestBestAccountSkipsAWeekExhaustedAccount(t *testing.T) {
 	b := fake()
-	snap, _ := b.Snapshot()
-	snap.Accounts[0].Limits.SevenDay = win(100, 10*time.Hour)
-	b.Snapshot = func() (office.Snapshot, error) { return snap, nil }
+	accts, _ := b.Accounts()
+	accts[0].Limits.SevenDay = win(100, 10*time.Hour)
+	b.Accounts = func() ([]limits.AccountOut, error) { return accts, nil }
 	best := payload(t, call(t, b, "best_account", `{}`))["best"].(map[string]any)
 	if best["label"] != "work" {
 		t.Errorf("best = %v, want work since play has used its week", best)
@@ -195,8 +197,8 @@ func TestBestAccountSkipsAWeekExhaustedAccount(t *testing.T) {
 }
 
 func TestBestAccountWithNoReadingsSaysSo(t *testing.T) {
-	b := Backend{Now: fake().Now, Snapshot: func() (office.Snapshot, error) {
-		return office.Snapshot{Accounts: []office.AccountOut{{ID: "a", Label: "solo"}}}, nil
+	b := Backend{Now: fake().Now, Accounts: func() ([]limits.AccountOut, error) {
+		return []limits.AccountOut{{ID: "a", Label: "solo"}}, nil
 	}}
 	res := call(t, b, "best_account", `{}`)
 	p := payload(t, res)
@@ -285,7 +287,10 @@ func TestToolFailuresAreToolErrorsNotProtocolErrors(t *testing.T) {
 			t.Errorf("%s: the error leaked a path: %s", c.name, tx)
 		}
 	}
-	b := Backend{Snapshot: func() (office.Snapshot, error) { return office.Snapshot{}, errors.New("no state at /home/x") }}
+	b := Backend{
+		Accounts: func() ([]limits.AccountOut, error) { return nil, errors.New("no state at /home/x") },
+		Snapshot: func() (office.Snapshot, error) { return office.Snapshot{}, errors.New("no state at /home/x") },
+	}
 	for _, tool := range []string{"limits", "best_account", "sessions"} {
 		res := call(t, b, tool, `{}`)
 		if res["isError"] != true || strings.Contains(strings.Join(texts(t, res), ""), "/home/x") {
@@ -308,9 +313,9 @@ func TestUnknownToolAndBadParamsAreProtocolErrors(t *testing.T) {
 
 func TestNoToolEverPrintsAnEmail(t *testing.T) {
 	b := fake()
-	snap, _ := b.Snapshot()
-	snap.Accounts[0].Label = "me@example.com"
-	b.Snapshot = func() (office.Snapshot, error) { return snap, nil }
+	accts, _ := b.Accounts()
+	accts[0].Label = "me@example.com"
+	b.Accounts = func() ([]limits.AccountOut, error) { return accts, nil }
 	for _, tool := range []string{"limits", "best_account"} {
 		tx := strings.Join(texts(t, call(t, b, tool, `{}`)), "")
 		if strings.Contains(tx, "@") {

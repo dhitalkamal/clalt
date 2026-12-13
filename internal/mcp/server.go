@@ -14,6 +14,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/dhitalkamal/clalt/internal/limits"
 	"github.com/dhitalkamal/clalt/internal/office"
 	"github.com/dhitalkamal/clalt/internal/office/summary"
 	"github.com/dhitalkamal/clalt/internal/version"
@@ -39,9 +40,11 @@ const (
 	codeUnsupported = -32022
 )
 
-// Backend is everything the tools read. Snapshot is office.Build over the real
-// sources, Day is the office summary service. Now and Logf may be nil.
+// Backend is everything the tools read. Accounts is limits.Build over the real
+// sources, Snapshot is office.Build over them, Day is the office summary
+// service. Now and Logf may be nil.
 type Backend struct {
+	Accounts func() ([]limits.AccountOut, error)
 	Snapshot func() (office.Snapshot, error)
 	Day      func(day string) (summary.Summary, error)
 	Now      func() time.Time

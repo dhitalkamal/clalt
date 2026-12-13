@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dhitalkamal/clalt/internal/limits"
 	"github.com/dhitalkamal/clalt/internal/office"
 	"github.com/dhitalkamal/clalt/internal/office/summary"
 )
@@ -113,10 +114,10 @@ type limitsView struct {
 	FiveHour *windowView        `json:"fiveHour"`
 	SevenDay *windowView        `json:"sevenDay"`
 	ReadAt   *time.Time         `json:"readAt"`
-	Forecast office.ForecastOut `json:"forecast"`
+	Forecast limits.ForecastOut `json:"forecast"`
 }
 
-func view(w *office.WindowOut, now time.Time) *windowView {
+func view(w *limits.WindowOut, now time.Time) *windowView {
 	if w == nil {
 		return nil
 	}
@@ -126,18 +127,15 @@ func view(w *office.WindowOut, now time.Time) *windowView {
 func round1(f float64) float64 { return float64(int(f*10+0.5)) / 10 }
 
 func accountViews(b Backend) ([]limitsView, error) {
-	snap, err := b.Snapshot()
+	accts, err := b.Accounts()
 	if err != nil {
 		return nil, err
 	}
 	now := b.now()
-	out := make([]limitsView, 0, len(snap.Accounts))
-	for _, a := range snap.Accounts {
-		if a.Tool != "" && a.Tool != office.ToolClaude {
-			continue
-		}
+	out := make([]limitsView, 0, len(accts))
+	for _, a := range accts {
 		out = append(out, limitsView{
-			ID: office.NoEmail(a.ID), Label: office.NoEmail(a.Label),
+			ID: limits.NoEmail(a.ID), Label: limits.NoEmail(a.Label),
 			FiveHour: view(a.Limits.FiveHour, now), SevenDay: view(a.Limits.SevenDay, now),
 			ReadAt: a.Limits.ReadAt, Forecast: a.Forecast,
 		})

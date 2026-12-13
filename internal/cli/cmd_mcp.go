@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 
+	"github.com/dhitalkamal/clalt/internal/limits"
 	"github.com/dhitalkamal/clalt/internal/mcp"
 	"github.com/dhitalkamal/clalt/internal/office"
 )
@@ -23,7 +24,9 @@ func (a *App) cmdMcp(args []string) error {
 	defer stop()
 	src := a.officeSources()
 	sum := a.officeSummary()
+	lim := a.limitsSources()
 	return mcp.Serve(ctx, a.In, a.out(), mcp.Backend{
+		Accounts: func() ([]limits.AccountOut, error) { return limits.Build(lim) },
 		Snapshot: func() (office.Snapshot, error) { return office.Build(src) },
 		Day:      sum.Day,
 		Now:      a.clock,
