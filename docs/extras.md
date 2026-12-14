@@ -36,7 +36,8 @@ applies. Folder rules only steer the choice: an account named with `--account`
 is used as named, while the account of the log is skipped when its rules exclude
 the folder. The account is `--account <name>`, else the account that last ran the
 conversation when clalt knows it, else the account the picker
-chooses for that folder (the most room), as `clalt run` does with no name.
+chooses for that folder, as `clalt run` does with no name (a folder rule, plain
+claude's account, or the only one; else it asks for a name).
 
 It stops, and runs nothing, in two cases:
 

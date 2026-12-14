@@ -1,8 +1,8 @@
 # Account rules, picking and moving sessions
 
-An account can be given rules: the folders it may serve, and whether
-auto-switch may use it. The rules decide the choices clalt makes for you. They
-never stop you from running an account by name.
+An account can be given rules: the folders it may serve. The rules decide the
+choices clalt makes for you. They never stop you from running an account by
+name.
 
 ## Account rules
 
@@ -10,12 +10,13 @@ never stop you from running an account by name.
 clalt rules <name>                       show the rules of an account
 clalt rules <name> --add-folder PATH     add a folder (repeat for more)
 clalt rules <name> --remove-folder PATH  remove one
-clalt rules <name> --auto-switch         let auto-switch use this account
-clalt rules <name> --no-auto-switch      stop it
 ```
 
-`--json` gives `id`, `label`, `folders`, `anyFolder`, `autoSwitch` and
-`problems` (rules that cannot match, with the reason).
+`--json` gives `id`, `label`, `folders`, `anyFolder` and `problems` (rules that
+cannot match, with the reason).
+
+`--auto-switch` and `--no-auto-switch` are gone: clalt no longer moves sessions
+between accounts by itself. They exit 2 with a line that says so.
 
 - A folder rule matches that folder and everything under it. Links are
   followed on both sides, and on a file system that ignores case (macOS and
@@ -35,20 +36,20 @@ clalt rules <name> --no-auto-switch      stop it
 
 `clalt run` with no name (or `clalt run -- <claude args>`) picks the account
 for you and says on stderr which one and why. A flag before the name is still
-an error: everything for claude goes after `--`.
+an error: everything for claude goes after `--`. clalt never ranks accounts by
+limit or room. It looks at the accounts that were not removed, have a sign-in
+recorded, and whose folder rules allow the folder you are in, then takes the
+first of these that applies:
 
-- It looks at the accounts that were not removed, have a sign-in recorded, and
-  whose folder rules allow the folder you are in. The auto-switch flag does not
-  matter here.
-- The one with the most room comes first. Room is 100 minus the higher of the
-  5-hour and 7-day used percentage that the feed last saw. A window whose reset
-  time has passed counts as empty.
-- Accounts with no limit data from the last 24 hours rank after those with
-  data, and ties go by label. With no data at all it is label order.
-- The one that wins is asked of claude whether it is signed in. If it is not, it
-  is skipped (with a line saying so) and the next one is tried.
-- When nothing can be picked, the error lists each account and why it was left
-  out. Run one by name to override: `clalt run <name>` ignores the rules.
+1. The one account with a folder rule for the folder. When two or more have
+   one, it is an error that lists them and asks for a name.
+2. The account plain `claude` is signed in as, when its rules allow the folder.
+3. The only account that is allowed here.
+
+When none applies, the error lists each account and why it was left out, and
+how to fix it: name one, or allow the folder with `clalt rules <name>
+--add-folder`. Run one by name to override: `clalt run <name>` ignores the
+rules.
 
 ## Moving a session
 
@@ -103,37 +104,17 @@ wrapper (everywhere but Windows), so a session it runs can be moved. A session
 whose claude has not reported its session id yet, or whose hooks are off (a
 `--settings` of your own), has no pause to act at, and a request waits.
 
-## Auto-switch
-
-Off unless you turn it on for an account with `clalt rules <name>
---auto-switch`. It moves a session with no request, at a pause, when all of
-this holds:
-
-- auto-switch is on for the account the session is on, and for the target;
-- the session's account has used 90 percent of its 5-hour window, or claude
-  reported that the limit was reached;
-- the target is allowed in the folder, signed in, has limit data from the last
-  24 hours, and has at least 20 points more room than the account it leaves
-  (all of it, when the limit was reported);
-- the session has not moved in the last 30 minutes, and the target did not fail
-  to start in the last 30 minutes.
-
-Nothing qualifying means nothing happens, and nothing is printed. A move prints
-the same single line as a requested one, with the reason: `5-hour window at 93%
-(switches at 90%)` or `claude reported the limit`. A request from `clalt move`
-wins over an automatic move. The threshold, margin and cooldown are not
-settings yet.
-
 ## Terms
 
-Auto-switch is off by default and per account. It is meant for accounts you
-are entitled to use for the work at hand, for example your own personal account
-and your own work account. Each account's terms of service apply to how you use
-it, and moving a session between accounts does not change that. Turning
-auto-switch on prints a line that says so.
+clalt stays inside Anthropic's terms: it never moves a session to another
+account by itself, and it does not pick an account to get around a usage
+limit. A move happens only when you run `clalt move`. It is meant for accounts
+you are entitled to use for the work at hand, for example your own personal
+account and your own work account. Each account's terms of service apply to
+how you use it, and moving a session between accounts does not change that.
 
-Do not use moves or auto-switch to combine several subscriptions into more
-usage than your plans give you. Anthropic's
+Do not use moves to combine several subscriptions into more usage than your
+plans give you. Anthropic's
 [Usage Policy](https://www.anthropic.com/legal/aup) does not allow bypassing
 restrictions in its products, and plan limits assume ordinary, individual use
 ([Claude Code legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)).
