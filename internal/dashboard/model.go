@@ -14,6 +14,13 @@ const (
 	paneDetail
 )
 
+// maxEarlyKeys is how many keys pressed before the first load are kept.
+const maxEarlyKeys = 16
+
+// quitKey reports keys that quit from any screen the dashboard can be on
+// before its first load, where no modal is open so "q" cannot mean anything else.
+func quitKey(k string) bool { return k == "ctrl+c" || k == "q" }
+
 type flash struct {
 	text string
 	err  bool
@@ -115,9 +122,12 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.onPaste(msg.Content), nil
 	case tea.KeyPressMsg:
 		// a key sent before the first load lands would hit an empty screen
-		// and be lost, so keep it for after that load (ctrl+c still quits)
-		if !m.firstDone && msg.String() != "ctrl+c" {
-			m.early = append(m.early, msg)
+		// and be lost, so keep it for after that load; quit keys are not held
+		if !m.firstDone && !quitKey(msg.String()) {
+			// capped so a stuck key cannot pile up a long replay
+			if len(m.early) < maxEarlyKeys {
+				m.early = append(m.early, msg)
+			}
 			return m, nil
 		}
 		next, cmd := m.onKey(msg)
