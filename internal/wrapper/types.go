@@ -1,7 +1,8 @@
 // Package wrapper keeps a claude session going across account moves. it starts
 // claude, and at a pause moves the session to another account: it ends claude and
 // starts `claude --resume` under the other account in the same terminal. a move
-// is asked for with a request file (clalt move) or decided by auto-switch.
+// is asked for with a request file (clalt move); the wrapper never decides one
+// by itself.
 //
 // everything it needs from outside is an interface defined here: the session
 // registry, the feed, the accounts, the claude process and the terminal. the

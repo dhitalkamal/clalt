@@ -38,8 +38,8 @@ func (l runLauncher) Start(folder string, args []string) (wrapper.Process, error
 
 // runWrapped runs the session under the wrapper: it ends with claude, and in
 // between it can move the session to another account at a pause, see package
-// wrapper. auto-switch is decided by the rules of each account and is off
-// unless one was turned on with `clalt rules`.
+// wrapper. a move happens only when a person asks for it with `clalt move`;
+// the wrapper never decides one by itself.
 func (a *App) runWrapped(acc account.Account, folder string, args []string) error {
 	args = a.withFeedSettings(args)
 	sess := a.beginSession(acc, folder)

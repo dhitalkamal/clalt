@@ -17,7 +17,8 @@ type moveAccounts struct{ a *App }
 
 var _ wrapper.Accounts = moveAccounts{}
 
-// Candidates are the visible accounts with their folder rules. Prepare asks claude about the sign-in.
+// Candidates are the visible accounts with their folder rules. Prepare asks
+// claude about the sign-in.
 func (m moveAccounts) Candidates() ([]wrapper.Candidate, error) {
 	accts, err := m.a.visibleAccounts()
 	if err != nil {

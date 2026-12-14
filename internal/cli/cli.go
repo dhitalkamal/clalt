@@ -153,7 +153,8 @@ usage:
                               history shared with ~/.claude (accounts run in parallel)
   clalt run [-- ...]          run claude as the account whose folder rule matches
                               this folder, else the account plain claude is
-                              signed in as (rules: clalt rules)
+                              signed in as, else the only account (rules: clalt
+                              rules)
   clalt logout <name>         sign the account out, keep its history
   clalt remove <name>         sign out and hide the account, history stays
   clalt remove <name> --delete  sign out, delete its folder and record

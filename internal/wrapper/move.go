@@ -10,7 +10,8 @@ import (
 	"github.com/dhitalkamal/clalt/internal/rules"
 )
 
-// tick looks at the session once. at a pause it makes the move that was asked for. exit is true when the wrapper is done, with err.
+// tick looks at the session once. at a pause it makes the move that was asked
+// for. exit is true when the wrapper is done, with err.
 func (l *loop) tick() (exit bool, err error) {
 	info, ok := l.d.Feed.Session(l.s.Handle)
 	if ok && (l.paused(info) || info.State == NeedsYou) && ClaimStop(l.d.Registry.Dir(), l.s.Handle) {
