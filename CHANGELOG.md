@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Dashboard: keys pressed while the first load runs are kept (up to 16) and
+  applied once it lands, instead of being dropped with "No account
+  selected". `q` and `ctrl+c` still quit at once.
+
 ### Removed
 
 - The office moved out of clalt into its own tool, deskside. `clalt office`

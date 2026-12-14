@@ -12,9 +12,11 @@ import (
 )
 
 // these tests run a real program on a pipe. the commands they run for claude
-// take a moment (see helperCmd): bubbletea v2.1.0 can leave its renderer
-// stopped when tea.ExecProcess returns at once, which showed as a hang with
-// go test -cpu 1. run them with -cpu 1,4 after touching the exec path.
+// take a moment (see helperCmd). the old hang in these tests came from a key
+// sent after the fake source's Load was called but before the model had the
+// first snapshot: the key was dropped and no exec started. model.go now
+// queues early keys. run them with -race -cpu 1,2,4 after touching the exec
+// or load path.
 
 // syncBuffer collects what the program draws
 type syncBuffer struct {
