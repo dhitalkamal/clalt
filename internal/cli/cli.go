@@ -165,9 +165,8 @@ usage:
                               (only reports, never changes anything)
   clalt migrate [--dry-run]   copy history from per-account profile folders into
                               the shared projects folder (safe to repeat)
-  clalt rules <name>          show or set the folders an account may serve and
-                              whether auto-switch may use it (--add-folder,
-                              --remove-folder, --auto-switch, --no-auto-switch)
+  clalt rules <name>          show or set the folders an account may serve
+                              (--add-folder, --remove-folder)
   clalt move <session> <account>
                               move a running session to another account at its
                               next pause (the session by handle, pid or id prefix)

@@ -2,18 +2,17 @@ package cli
 
 import "strings"
 
-const rulesUsage = "clalt rules <name> [--add-folder PATH]... [--remove-folder PATH]... [--auto-switch | --no-auto-switch]"
+const rulesUsage = "clalt rules <name> [--add-folder PATH]... [--remove-folder PATH]..."
 
 // rulesRequest is what the arguments of rules ask for: an account, and the
-// changes to make to its rules, if any. autoSwitch is nil to leave it as it is.
+// changes to make to its rules, if any.
 type rulesRequest struct {
 	name        string
 	add, remove []string
-	autoSwitch  *bool
 }
 
 func (r rulesRequest) changes() bool {
-	return len(r.add) > 0 || len(r.remove) > 0 || r.autoSwitch != nil
+	return len(r.add) > 0 || len(r.remove) > 0
 }
 
 // parseRulesArgs reads the arguments. this command writes the file that decides
@@ -33,12 +32,6 @@ func parseRulesArgs(args []string) (rulesRequest, error) {
 			} else {
 				req.remove = append(req.remove, args[i])
 			}
-		case arg == "--auto-switch" || arg == "--no-auto-switch":
-			on := arg == "--auto-switch"
-			if req.autoSwitch != nil && *req.autoSwitch != on {
-				return req, usageError{"--auto-switch and --no-auto-switch both given", rulesUsage}
-			}
-			req.autoSwitch = &on
 		case strings.HasPrefix(arg, "-"):
 			return req, usageError{"unknown flag " + arg, rulesUsage}
 		case req.name != "":

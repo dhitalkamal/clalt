@@ -26,6 +26,8 @@ var retiredCalls = []struct {
 	{[]string{"run", "work", "--link"}, "run --link is gone: sharing is always on"},
 	{[]string{"usage", "--live"}, "--live is gone: it needed the token vault. live limits return with the statusline feed"},
 	{[]string{"dashboard", "--live"}, "--live is gone: it needed the token vault. live limits return with the statusline feed"},
+	{[]string{"rules", "work", "--auto-switch"}, "rules --auto-switch is gone: clalt no longer moves sessions between accounts by itself"},
+	{[]string{"rules", "work", "--no-auto-switch"}, "rules --no-auto-switch is gone: clalt no longer moves sessions between accounts by itself"},
 	{[]string{"doctor", "--fix"}, "doctor --fix is gone: doctor only reports now, 'clalt run' repairs links"},
 	{[]string{"login", "work", "--magic-link", "https://claude.ai/x"}, "login --magic-link is gone: claude signs in through its own browser flow now"},
 }

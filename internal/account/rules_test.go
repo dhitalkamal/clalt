@@ -26,13 +26,13 @@ func rulesOf(t *testing.T, s *Store, id string) Rules {
 	return r
 }
 
-func TestAnAccountWithNoRulesMayServeAnyFolderAndDoesNotAutoSwitch(t *testing.T) {
+func TestAnAccountWithNoRulesMayServeAnyFolder(t *testing.T) {
 	s := newMetaStore(t)
 	acc := mustCreate(t, s, "work")
 
 	got := rulesOf(t, s, acc.Name)
 
-	if len(got.Folders) != 0 || got.AutoSwitch {
+	if len(got.Folders) != 0 {
 		t.Errorf("rules = %+v, want none", got)
 	}
 	if all, err := s.AllRules(); err != nil || len(all) != 0 {
@@ -46,14 +46,13 @@ func TestUpdateRulesSavesThemAndTheyReadBack(t *testing.T) {
 
 	err := s.UpdateRules(acc.Name, func(r Rules) (Rules, error) {
 		r.Folders = append(r.Folders, "/srv/work", "/srv/clients")
-		r.AutoSwitch = true
 		return r, nil
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	want := Rules{Folders: []string{"/srv/work", "/srv/clients"}, AutoSwitch: true}
+	want := Rules{Folders: []string{"/srv/work", "/srv/clients"}}
 	if got := rulesOf(t, s, acc.Name); !reflect.DeepEqual(got, want) {
 		t.Errorf("rules = %+v, want %+v", got, want)
 	}
@@ -94,7 +93,7 @@ func TestUpdateRulesWithAnErrorWritesNothing(t *testing.T) {
 	}
 
 	err = s.UpdateRules(acc.Name, func(r Rules) (Rules, error) {
-		return Rules{Folders: []string{"/x"}, AutoSwitch: true}, errors.New("refused")
+		return Rules{Folders: []string{"/x"}}, errors.New("refused")
 	})
 
 	if err == nil || err.Error() != "refused" {
@@ -133,9 +132,9 @@ func TestRulesAreLeftOutOfTheFileWhenThereAreNone(t *testing.T) {
 		t.Errorf("a new account has the rules key:\n%s", raw)
 	}
 
-	set(t, s, acc.Name, Rules{Folders: []string{"/a"}, AutoSwitch: true})
+	set(t, s, acc.Name, Rules{Folders: []string{"/a"}})
 	raw, _ = os.ReadFile(s.statePath)
-	for _, want := range []string{`"rules"`, `"folders"`, `"autoSwitch": true`} {
+	for _, want := range []string{`"rules"`, `"folders"`} {
 		if !strings.Contains(string(raw), want) {
 			t.Errorf("the file lacks %s:\n%s", want, raw)
 		}
@@ -154,7 +153,7 @@ func TestStateWithRulesIsStillReadableByV010(t *testing.T) {
 	if err := s.SetIdentity(acc.Name, Identity{Email: "w@example.com", Plan: "max"}); err != nil {
 		t.Fatal(err)
 	}
-	set(t, s, acc.Name, Rules{Folders: []string{"/srv/work"}, AutoSwitch: true})
+	set(t, s, acc.Name, Rules{Folders: []string{"/srv/work"}})
 	raw, err := os.ReadFile(s.statePath)
 	if err != nil {
 		t.Fatal(err)
@@ -173,7 +172,7 @@ func TestStateWithRulesIsStillReadableByV010(t *testing.T) {
 func TestRulesOfOneAccountAreNotThoseOfAnother(t *testing.T) {
 	s := newMetaStore(t)
 	work, home := mustCreate(t, s, "work"), mustCreate(t, s, "home")
-	set(t, s, work.Name, Rules{Folders: []string{"/srv/work"}, AutoSwitch: true})
+	set(t, s, work.Name, Rules{Folders: []string{"/srv/work"}})
 	set(t, s, home.Name, Rules{Folders: []string{"/srv/home"}})
 
 	set(t, s, work.Name, Rules{})
@@ -188,7 +187,7 @@ func TestRulesOfOneAccountAreNotThoseOfAnother(t *testing.T) {
 func TestNothingElseThatTheStoreDoesDropsTheRules(t *testing.T) {
 	s := newMetaStore(t)
 	work, other := mustCreate(t, s, "work"), mustCreate(t, s, "other")
-	want := Rules{Folders: []string{"/srv/work"}, AutoSwitch: true}
+	want := Rules{Folders: []string{"/srv/work"}}
 	set(t, s, work.Name, want)
 	set(t, s, other.Name, want)
 
@@ -214,5 +213,30 @@ func TestNothingElseThatTheStoreDoesDropsTheRules(t *testing.T) {
 				t.Errorf("after %s the rules of %s are %+v", step.name, id, got)
 			}
 		}
+	}
+}
+
+// autoSwitch is a legacy key nothing reads any more: a file that has it loads,
+// and a folder edit writes it back as it was
+func TestAnOldAutoSwitchKeyInTheFileIsKeptWhenTheFoldersChange(t *testing.T) {
+	s := newMetaStore(t)
+	acc := mustCreate(t, s, "work")
+	set(t, s, acc.Name, Rules{AutoSwitch: true})
+
+	err := s.UpdateRules(acc.Name, func(r Rules) (Rules, error) {
+		r.Folders = append(r.Folders, "/srv/work")
+		return r, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := Rules{Folders: []string{"/srv/work"}, AutoSwitch: true}
+	if got := rulesOf(t, s, acc.Name); !reflect.DeepEqual(got, want) {
+		t.Errorf("rules = %+v, want %+v", got, want)
+	}
+	raw, _ := os.ReadFile(s.statePath)
+	if !strings.Contains(string(raw), `"autoSwitch": true`) {
+		t.Errorf("the old key was dropped from the file:\n%s", raw)
 	}
 }

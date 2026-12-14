@@ -15,7 +15,7 @@ func TestRulesJSON(t *testing.T) {
 	addAccount(t, e, "work")
 	dir := subfolder(t, "work-projects")
 	gone := filepath.Join(t.TempDir(), "gone")
-	e.setRules("work", account.Rules{Folders: []string{dir, gone}, AutoSwitch: true})
+	e.setRules("work", account.Rules{Folders: []string{dir, gone}})
 
 	if code := e.run("rules", "work", "--json"); code != 0 {
 		t.Fatalf("exit %d: %s", code, e.errOut.String())
@@ -26,7 +26,7 @@ func TestRulesJSON(t *testing.T) {
 		t.Fatalf("not json: %v\n%s", err, e.out.String())
 	}
 	want := map[string]any{
-		"id": "work", "label": "work", "folders": []any{dir, gone}, "anyFolder": false, "autoSwitch": true,
+		"id": "work", "label": "work", "folders": []any{dir, gone}, "anyFolder": false,
 		"problems": []any{map[string]any{"folder": gone, "why": "does not exist"}},
 	}
 	if !reflect.DeepEqual(got, want) {
@@ -76,7 +76,7 @@ func TestRulesNeverAsksClaude(t *testing.T) {
 	addAccount(t, e, "work")
 	dir := subfolder(t, "x")
 
-	e.run("rules", "work", "--add-folder", dir, "--auto-switch")
+	e.run("rules", "work", "--add-folder", dir)
 	e.run("rules", "work")
 
 	if calls := e.claude.calls("status"); len(calls) != 0 {
@@ -104,7 +104,7 @@ func TestHelpListsTheRulesCommand(t *testing.T) {
 
 	e.run("help")
 
-	for _, want := range []string{"clalt rules <name>", "--add-folder", "--auto-switch"} {
+	for _, want := range []string{"clalt rules <name>", "--add-folder"} {
 		if !strings.Contains(e.out.String(), want) {
 			t.Errorf("the help is missing %q:\n%s", want, e.out.String())
 		}
@@ -123,7 +123,7 @@ func TestRulesOfAnUnknownOrRemovedAccount(t *testing.T) {
 		t.Errorf("unknown: exit %d: %s", code, e.errOut.String())
 	}
 	e.reset()
-	if code := e.run("rules", "gone", "--auto-switch"); code != 1 || !strings.Contains(e.errOut.String(), "was removed") {
+	if code := e.run("rules", "gone", "--add-folder", subfolder(t, "g")); code != 1 || !strings.Contains(e.errOut.String(), "was removed") {
 		t.Errorf("removed: exit %d: %s", code, e.errOut.String())
 	}
 }
@@ -132,10 +132,10 @@ func TestRulesLabelsAreMatchedIgnoringCase(t *testing.T) {
 	e := newEnv(t)
 	addAccount(t, e, "Work")
 
-	if code := e.run("rules", "WORK", "--auto-switch"); code != 0 {
+	if code := e.run("rules", "WORK", "--add-folder", subfolder(t, "w")); code != 0 {
 		t.Fatalf("exit %d: %s", code, e.errOut.String())
 	}
-	if !e.rulesOf("work").AutoSwitch {
+	if len(e.rulesOf("work").Folders) != 1 {
 		t.Error("the rules of Work were not changed")
 	}
 }

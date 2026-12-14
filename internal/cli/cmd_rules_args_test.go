@@ -8,7 +8,6 @@ import (
 )
 
 func TestParseRulesArgs(t *testing.T) {
-	yes, no := true, false
 	cases := []struct {
 		name string
 		args []string
@@ -20,12 +19,8 @@ func TestParseRulesArgs(t *testing.T) {
 		{"flags before the name", []string{"--add-folder", "/a", "work"}, rulesRequest{name: "work", add: []string{"/a"}}, ""},
 		{"several adds and removes", []string{"work", "--add-folder", "/a", "--add-folder", "/b", "--remove-folder", "/c"},
 			rulesRequest{name: "work", add: []string{"/a", "/b"}, remove: []string{"/c"}}, ""},
-		{"auto-switch on", []string{"work", "--auto-switch"}, rulesRequest{name: "work", autoSwitch: &yes}, ""},
-		{"auto-switch off", []string{"work", "--no-auto-switch"}, rulesRequest{name: "work", autoSwitch: &no}, ""},
-		{"the same switch twice is fine", []string{"work", "--auto-switch", "--auto-switch"}, rulesRequest{name: "work", autoSwitch: &yes}, ""},
-		{"on and off together", []string{"work", "--auto-switch", "--no-auto-switch"}, rulesRequest{}, "both"},
 		{"no account", nil, rulesRequest{}, "which account"},
-		{"flags and no account", []string{"--auto-switch"}, rulesRequest{}, "which account"},
+		{"flags and no account", []string{"--add-folder", "/a"}, rulesRequest{}, "which account"},
 		{"a second account", []string{"work", "home"}, rulesRequest{}, "unexpected argument home"},
 		{"an unknown flag", []string{"work", "--nope"}, rulesRequest{}, "unknown flag --nope"},
 		{"a flag that is not quite one", []string{"work", "--add"}, rulesRequest{}, "unknown flag --add"},
@@ -48,12 +43,10 @@ func TestParseRulesArgs(t *testing.T) {
 }
 
 func TestARulesRequestKnowsWhetherItChangesAnything(t *testing.T) {
-	yes := true
 	for req, want := range map[string]bool{
 		"none":   false,
 		"add":    true,
 		"remove": true,
-		"switch": true,
 	} {
 		r := rulesRequest{name: "work"}
 		switch req {
@@ -61,8 +54,6 @@ func TestARulesRequestKnowsWhetherItChangesAnything(t *testing.T) {
 			r.add = []string{"/a"}
 		case "remove":
 			r.remove = []string{"/a"}
-		case "switch":
-			r.autoSwitch = &yes
 		}
 		if got := r.changes(); got != want {
 			t.Errorf("%s: changes() = %v, want %v", req, got, want)

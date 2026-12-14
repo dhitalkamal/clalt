@@ -2,12 +2,14 @@ package account
 
 import "slices"
 
-// Rules is what an account may serve and whether auto-switch may use it. no
-// folders means any folder. what a folder rule matches is for package rules to
+// Rules is what an account may serve. no folders means any folder. what a folder rule matches is for package rules to
 // say: the store only keeps the strings.
 type Rules struct {
-	Folders    []string `json:"folders,omitempty"`
-	AutoSwitch bool     `json:"autoSwitch,omitempty"`
+	Folders []string `json:"folders,omitempty"`
+	// AutoSwitch is a legacy field: clalt no longer moves sessions by itself and
+	// nothing reads it. it stays so that old state files load and are written
+	// back unchanged.
+	AutoSwitch bool `json:"autoSwitch,omitempty"`
 }
 
 func (r Rules) clone() Rules {
