@@ -17,7 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The feed no longer records subagents (`subagents` and `pendingAgents` in the
   session files), and `clalt feed install` no longer adds the `SubagentStart`,
   `SubagentStop` and `PreToolUse` hooks. Old installs keep working: the hooks
-  are ignored, and uninstall still removes them.
+  are ignored, running `clalt feed install` again removes the old hooks, and
+  uninstall removes them too.
 - The office moved out of clalt into its own tool, deskside. `clalt office`
   and its subcommands, the PR reviews, the Copilot sessions, the office
   layouts and the office page are gone; `clalt office` now exits with a line

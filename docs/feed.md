@@ -37,7 +37,8 @@ Limits come from the status line, which claude only fills for claude.ai Pro and 
 accounts and after the first reply of a session. Several sessions of one account
 report: for each window the later reset wins, and inside a window the higher use.
 
-Older versions kept a readings log under `feed/readings`. Nothing writes or reads it now, so that folder can be deleted.
+Older versions kept a readings log under `feed/readings`. Nothing writes or
+reads it now, so that folder can be deleted.
 
 Known gaps: an interrupt (Esc) fires no hook, so `busy` stays until the next
 prompt; `needs-you` ends at the next tool result, and a permission notification
@@ -48,7 +49,10 @@ the folder, so the session stays `starting` until then.
 
 ## Subagents
 
-The feed no longer records subagents. Old installs that still send `SubagentStart`, `SubagentStop` or `PreToolUse` are ignored.
+The feed no longer records subagents. Old installs that still send
+`SubagentStart`, `SubagentStop` or `PreToolUse` are ignored. Running
+`clalt feed install` again removes clalt's old entries for those three events
+from your settings; your own hooks on them stay.
 
 ## The status line
 
