@@ -34,10 +34,11 @@ type merged struct {
 	// none or it was clalt's already
 	Original json.RawMessage
 	Hooks    int  // handlers added
+	Retired  int  // handlers of clalt's taken out of retired events
 	Line     bool // the statusLine was set to clalt's
 }
 
-func (m merged) changed() bool { return m.Hooks > 0 || m.Line }
+func (m merged) changed() bool { return m.Hooks > 0 || m.Retired > 0 || m.Line }
 
 // IsOurs says whether a settings command is one that install put there.
 func IsOurs(cmd string) bool { return hasMarker(cmd) }
@@ -82,6 +83,48 @@ func marshal(v any) (json.RawMessage, error) {
 		return nil, err
 	}
 	return bytes.TrimSpace(buf.Bytes()), nil
+}
+
+// retiredEvents are events that older versions installed for the removed
+// office and that clalt no longer listens to. install takes clalt's own
+// handlers off them, so an upgrade does not leave hooks that run for nothing.
+var retiredEvents = []string{"SubagentStart", "SubagentStop", "PreToolUse"}
+
+// retire drops clalt's handlers from the retired events and returns how many
+// went. the user's handlers stay, and an event left empty is deleted.
+func retire(hooks object, events []Event) (int, error) {
+	total := 0
+next:
+	for _, ev := range retiredEvents {
+		for _, want := range events {
+			if want.Name == ev {
+				continue next // an install that asks for it keeps it
+			}
+		}
+		groups, err := groupsOf(hooks, ev)
+		if err != nil {
+			return 0, err
+		}
+		var kept []json.RawMessage
+		removed := 0
+		for _, g := range groups {
+			ng, n, keep := stripGroup(g)
+			removed += n
+			if keep {
+				kept = append(kept, ng)
+			}
+		}
+		if removed == 0 {
+			continue
+		}
+		total += removed
+		if len(kept) == 0 {
+			delete(hooks, ev)
+		} else {
+			hooks[ev], _ = marshal(kept)
+		}
+	}
+	return total, nil
 }
 
 type handler struct {
@@ -148,6 +191,9 @@ func merge(raw []byte, bin string, quote func(string) string, events []Event) (m
 	if err != nil {
 		return res, err
 	}
+	if res.Retired, err = retire(hooks, events); err != nil {
+		return res, err
+	}
 	for _, ev := range events {
 		groups, err := groupsOf(hooks, ev.Name)
 		if err != nil {
@@ -163,8 +209,12 @@ func merge(raw []byte, bin string, quote func(string) string, events []Event) (m
 		hooks[ev.Name], _ = marshal(groups)
 		res.Hooks++
 	}
-	if res.Hooks > 0 {
-		o["hooks"], _ = marshal(hooks)
+	if res.Hooks > 0 || res.Retired > 0 {
+		if len(hooks) == 0 {
+			delete(o, "hooks")
+		} else {
+			o["hooks"], _ = marshal(hooks)
+		}
 	}
 	if err := setStatusLine(o, quote(bin), &res); err != nil {
 		return res, err

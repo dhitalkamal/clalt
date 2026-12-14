@@ -43,10 +43,6 @@ func window(w *feed.Window) Window {
 	return Window{Percent: int(math.Round(w.UsedPct)), ResetsAt: w.ResetsAt}
 }
 
-// Readings has no history: the feed keeps the latest reading only, so the
-// limits chart says there are no readings yet.
-func (FeedFiles) Readings(context.Context, string, time.Time) ([]Reading, error) { return nil, nil }
-
 // Installed says whether the hooks of the account have reported: clalt run
 // installs them per session, so what shows they work is a reading or a session
 // state in the feed.

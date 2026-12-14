@@ -107,22 +107,39 @@ func (a *App) feedInstall(yes bool) error {
 		return nil
 	}
 	a.linkNotice(plan.Target(), opts.Settings)
-	a.printf("this adds clalt's hooks (%d) and statusline to %s, so plain claude reports to clalt as %s.\n", plan.Hooks, clean(opts.Settings), clean(a.accountLabel(c.Account)))
+	cleanupOnly := plan.Hooks == 0 && plan.Retired > 0 && !plan.StatusLine
+	settings, label := clean(opts.Settings), clean(a.accountLabel(c.Account))
+	switch {
+	case cleanupOnly:
+		a.printf("this removes %d old clalt hooks clalt no longer uses from %s.\n", plan.Retired, settings)
+	case plan.Retired > 0:
+		a.printf("this adds %d hooks and removes %d old ones, and sets the statusline in %s, so plain claude reports to clalt as %s.\n", plan.Hooks, plan.Retired, settings, label)
+	default:
+		a.printf("this adds clalt's hooks (%d) and statusline to %s, so plain claude reports to clalt as %s.\n", plan.Hooks, settings, label)
+	}
 	a.printf("your own hooks stay, and your statusLine keeps running through clalt. a copy of the file is kept first.\n")
 	if !yes {
-		ok, err := a.confirm("install the feed?")
+		question, nobody, refused := "install the feed?", "not installed: nobody answered, pass --yes to install without asking", "not installed"
+		if cleanupOnly {
+			question, nobody, refused = "update the settings?", "not updated: nobody answered, pass --yes to update without asking", "not updated"
+		}
+		ok, err := a.confirm(question)
 		if err != nil {
-			return fmt.Errorf("not installed: nobody answered, pass --yes to install without asking")
+			return errors.New(nobody)
 		}
 		if !ok {
-			a.printf("not installed\n")
+			a.printf("%s\n", refused)
 			return nil
 		}
 	}
 	if err := plan.Apply(); err != nil {
 		return cleanErr(err)
 	}
-	a.printf("installed in %s\n", clean(opts.Settings))
+	if cleanupOnly {
+		a.printf("updated %s\n", settings)
+	} else {
+		a.printf("installed in %s\n", settings)
+	}
 	if plan.BackupPath != "" {
 		a.printf("backup of the old file: %s\n", clean(plan.BackupPath))
 	}

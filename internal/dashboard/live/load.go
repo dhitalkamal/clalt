@@ -164,14 +164,10 @@ func (a *Adapter) buildAccount(ctx context.Context, acc account.Account, sr sign
 		out.Login = dashboard.Login{SignedInAt: m.SignedInAt, DueAt: m.SignedInAt.Add(loginLife)}
 	}
 	lim, ok, err := a.cfg.Feed.Limits(ctx, acc.Name)
-	var readings []Reading
-	if ok && err == nil {
-		readings, err = a.cfg.Feed.Readings(ctx, acc.Name, now.AddDate(0, 0, -chartDays))
-	}
 	if err != nil {
 		ok = false
 	}
-	out.Limits = mapLimits(lim, ok, readings, now)
+	out.Limits = mapLimits(lim, ok, now)
 	return out, warn
 }
 

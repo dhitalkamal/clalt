@@ -107,7 +107,8 @@ func (a *App) applyHook(reg registry.Registry, rec registry.Record, event string
 		pruneFeed(store, reg, now)
 	}
 	if event == "SubagentStart" || event == "SubagentStop" || event == "PreToolUse" {
-		// not a turn event: it must not end a notification wait
+		// clalt no longer installs these, but old installs may still send them;
+		// they are not turn events and must not end a notification wait
 		return
 	}
 	// last, so that a slow notification cannot starve the feed and the registry

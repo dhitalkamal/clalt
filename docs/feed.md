@@ -37,21 +37,8 @@ Limits come from the status line, which claude only fills for claude.ai Pro and 
 accounts and after the first reply of a session. Several sessions of one account
 report: for each window the later reset wins, and inside a window the higher use.
 
-## The readings log
-
-The files in `accounts/` keep only the latest reading. Every time the feed
-records a limit reading for an account it also appends one line to
-`~/.config/clalt/feed/readings/<id>.jsonl` (folder mode 0700, file mode 0600):
-
-    {"t":"2026-10-23T12:00:00Z","fiveHour":41.5,"fiveHourResetsAt":"2026-10-23T14:00:00Z","sevenDay":12,"sevenDayResetsAt":"2026-10-25T12:00:00Z"}
-
-A window with no reading is `null`. These numbers are all it stores: no
-prompts, no paths, no session handles. A line is skipped when the numbers are
-the same as the last line and it is less than 5 minutes after it, so a busy
-account adds at most about 290 lines a day. Lines older than 90 days are
-dropped: the first append after the oldest line is 91 days old rewrites the
-file once, so it stays near 90 days. The append is one write on an open-for-append
-file, so two hooks never interleave a line. Delete the folder to forget it.
+Older versions kept a readings log under `feed/readings`. Nothing writes or
+reads it now, so that folder can be deleted.
 
 Known gaps: an interrupt (Esc) fires no hook, so `busy` stays until the next
 prompt; `needs-you` ends at the next tool result, and a permission notification
@@ -62,35 +49,10 @@ the folder, so the session stays `starting` until then.
 
 ## Subagents
 
-The session feed record also holds `subagents`, the subagents the hooks saw: `{"id", "type", "label", "state": "running"|"done", "startedAt",
-"endedAt"}` (`endedAt` is left out while running, and the whole list while the
-session has had no subagent). Hooks used: `SubagentStart` (`agent_id`,
-`agent_type`), `SubagentStop` (`agent_id`, `agent_type`) and `PreToolUse` with
-the matcher `Agent|Task` (`tool_name`, `tool_input.description`,
-`tool_input.subagent_type`). Field names are from the hooks reference at
-https://code.claude.com/docs/en/hooks (SubagentStart, SubagentStop, and the
-Agent tool input table; `Task` is not documented there, it is matched as the
-older name of the Agent tool). The matcher means one process per Agent call and
-not one per tool call.
-
-- A start adds or updates the record by id, a stop marks it done with
-  `endedAt`, a stop with no start makes a done record.
-- The label is the description of the oldest Agent call of the session that
-  no start has claimed yet and has the same `subagent_type` (an empty one counts
-  as `general-purpose`), so parallel subagents of one type get their own. It is
-  stripped of control and format characters and cut at 80 characters. Unclaimed
-  descriptions wait in `pendingAgents` in the same file, at most 20, for at
-  most 10 minutes, and are dropped at `Stop` and `SessionEnd` (a denied or
-  interrupted call never starts). Parallel same-type subagents that start in a
-  different order than they were called can still swap labels.
-- At most 50 records per session, oldest done ones dropped first. A
-  `SessionEnd` marks the running ones done.
-- Never stored: the Agent `prompt`, `last_assistant_message` and
-  `agent_transcript_path`.
-
-An existing `clalt feed install` picks the three new events up the next time
-`clalt feed install` runs (install adds each event that has no clalt handler
-yet); uninstall removes them with the rest, by the `clalt-feed` marker.
+The feed no longer records subagents. Old installs that still send
+`SubagentStart`, `SubagentStop` or `PreToolUse` are ignored. Running
+`clalt feed install` again removes clalt's old entries for those three events
+from your settings; your own hooks on them stay.
 
 ## The status line
 

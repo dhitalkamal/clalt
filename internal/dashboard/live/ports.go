@@ -65,18 +65,10 @@ type Limits struct {
 	ObservedAt  time.Time
 }
 
-// Reading is one reading of the 5h window, for the chart.
-type Reading struct {
-	At          time.Time
-	FivePercent int
-}
-
 // Feed is what the session feed of step 3a knows about limits.
 type Feed interface {
 	// Limits are the latest readings of the account. false means none yet.
 	Limits(ctx context.Context, accountID string) (Limits, bool, error)
-	// Readings are the 5h readings since a time, oldest first.
-	Readings(ctx context.Context, accountID string, since time.Time) ([]Reading, error)
 	// Installed says whether the feed hooks are installed in the account.
 	Installed(accountID string) bool
 }
@@ -125,9 +117,6 @@ type (
 
 // Limits has no readings.
 func (NoFeed) Limits(context.Context, string) (Limits, bool, error) { return Limits{}, false, nil }
-
-// Readings has no history.
-func (NoFeed) Readings(context.Context, string, time.Time) ([]Reading, error) { return nil, nil }
 
 // Installed is false.
 func (NoFeed) Installed(string) bool { return false }
