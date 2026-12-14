@@ -1,7 +1,8 @@
 // Package wrapper keeps a claude session going across account moves. it starts
 // claude, and at a pause moves the session to another account: it ends claude and
 // starts `claude --resume` under the other account in the same terminal. a move
-// is asked for with a request file (clalt move) or decided by auto-switch.
+// is asked for with a request file (clalt move); the wrapper never decides one
+// by itself.
 //
 // everything it needs from outside is an interface defined here: the session
 // registry, the feed, the accounts, the claude process and the terminal. the
@@ -11,8 +12,6 @@ package wrapper
 import (
 	"os"
 	"time"
-
-	"github.com/dhitalkamal/clalt/internal/pick"
 )
 
 // Record is a running session, as the registry keeps it.
@@ -59,17 +58,22 @@ const (
 
 // SessionInfo is the feed's view of one session.
 type SessionInfo struct {
-	State State
-	// LimitHit is set when claude stopped because the account's limit was reached.
-	LimitHit  bool
+	State     State
 	Cwd       string
 	UpdatedAt time.Time
 }
 
-// Feed is the live state of sessions and the limits of accounts.
+// Feed is the live state of sessions. it carries no limits: the wrapper never
+// decides a move from them.
 type Feed interface {
 	Session(handle string) (SessionInfo, bool)
-	Limits(accountID string) (pick.Limits, bool)
+}
+
+// Candidate is an account a session can be moved to.
+type Candidate struct {
+	ID      string
+	Label   string
+	Folders []string // the folder rules of the account
 }
 
 // Prepared is an account that is ready to run a session.
@@ -83,7 +87,7 @@ type Prepared struct {
 
 // Accounts is what the wrapper needs to know about accounts.
 type Accounts interface {
-	Candidates() ([]pick.Candidate, error)
+	Candidates() ([]Candidate, error)
 	// Prepare checks the rules and the sign-in of an account and links its
 	// folder, as `clalt run` does, and returns where it is. the error is for
 	// the user.

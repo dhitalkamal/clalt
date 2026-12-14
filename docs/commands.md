@@ -13,11 +13,10 @@ clalt login <name>         sign an account in through claude's own login. a new
                            name makes the account, a removed one comes back
 clalt run <name> [-- ...]  run claude as <name>, in its own folder, with the
                            history shared with ~/.claude (accounts run in parallel)
-clalt run [-- ...]         run claude as the allowed account with the most room
-                           for this folder
-clalt rules <name>         the folders an account may serve, and auto-switch
-                           (--add-folder, --remove-folder, --auto-switch,
-                           --no-auto-switch)
+clalt run [-- ...]         run claude as the account for this folder (its
+                           folder rule, plain claude's, or the only one)
+clalt rules <name>         the folders an account may serve
+                           (--add-folder, --remove-folder)
 clalt move <session> <account>
                            move a running session at its next pause
 clalt logout <name>        sign the account out, keep its history
@@ -215,11 +214,12 @@ dropped from `state.json`. Past usage still shows the account by its id.
 
 ## Rules, picking and moving
 
-`clalt rules <name>` shows and edits the folders an account may serve and
-whether auto-switch may use it. `clalt run` with no name picks the allowed
-account with the most room. `clalt move <session> <account>` moves a running
+`clalt rules <name>` shows and edits the folders an account may serve.
+`clalt run` with no name picks the account with a folder rule for the folder,
+else the one plain claude is signed in as, else the only allowed one, and
+otherwise asks for a name. `clalt move <session> <account>` moves a running
 session to another account at its next pause. All three are in
-[move.md](move.md), with the terms that apply to auto-switch.
+[move.md](move.md), with the terms.
 
 ## Resume, launch, jump and alerts
 

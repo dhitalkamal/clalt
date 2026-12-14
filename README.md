@@ -94,7 +94,7 @@ on Windows. Details in [docs/feed.md](docs/feed.md).
 ### 6. Optional: the Claude Code plugin
 
 `clalt mcp` is a read-only MCP server, so Claude can tell you the limits of
-each account and which one has the most room. Install it as a plugin
+each account. Install it as a plugin
 from inside Claude Code:
 
 ```
@@ -139,9 +139,10 @@ history in `~/.claude` is never touched.
   [Usage Policy](https://www.anthropic.com/legal/aup) does not allow bypassing
   restrictions in its products, and plan limits assume ordinary, individual
   use ([Claude Code legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)).
-- Folder rules, `clalt move` and auto-switch (off by default) are there so the
-  right account serves the right work, for example work repos on the work
-  account. You are responsible for how you use them.
+- Folder rules and `clalt move` are there so the right account serves the
+  right work, for example work repos on the work account. clalt never moves a
+  session to another account by itself. You are responsible for how you use
+  them.
 - clalt is unofficial and not affiliated with Anthropic. It is released under
   the license in [LICENSE](LICENSE), with no warranty.
 
@@ -194,7 +195,7 @@ The details are in `docs/`, one file per subject:
 - [docs/auth.md](docs/auth.md): the environment variables clalt removes before
   every claude call
 - [docs/move.md](docs/move.md): account rules, how `clalt run` picks an account,
-  moving a session between accounts, auto-switch and its terms
+  moving a session between accounts and its terms
 - [docs/feed.md](docs/feed.md): the session registry and feed that hooks and the
   status line fill, and what `clalt run` passes to claude for it
 - [docs/doctor.md](docs/doctor.md): the checks of `clalt doctor`, and when it

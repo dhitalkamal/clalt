@@ -26,8 +26,6 @@ func (e toolErr) Error() string { return string(e) }
 var tools = []tool{
 	{name: "limits", title: "Account limits", run: runLimits,
 		desc: "Per account: 5h and 7d usage percent, when each window resets, and when the 5h window fills at the current pace. An account with no reading says null, which is not 0 percent."},
-	{name: "best_account", title: "Best account now", run: runBest,
-		desc: "The account with the most 5h room right now, and why. Accounts with no reading or a used-up week are not picked."},
 }
 
 func toolDefs() []any {
@@ -164,65 +162,6 @@ func runLimits(b Backend, _ json.RawMessage) (string, any, error) {
 		parts = append(parts, s)
 	}
 	return strings.Join(parts, "; "), map[string]any{"now": b.now().UTC(), "accounts": views}, nil
-}
-
-// ---- best account ----
-
-type bestView struct {
-	ID               string    `json:"id"`
-	Label            string    `json:"label"`
-	FiveHourLeftPct  float64   `json:"fiveHourLeftPct"`
-	FiveHourResetsAt time.Time `json:"fiveHourResetsAt"`
-	SevenDayUsedPct  *float64  `json:"sevenDayUsedPct"`
-}
-
-func runBest(b Backend, _ json.RawMessage) (string, any, error) {
-	views, err := accountViews(b)
-	if err != nil {
-		return "", nil, err
-	}
-	var best *limitsView
-	for i := range views {
-		v := &views[i]
-		// unknown is not room, and a used-up week blocks the account whatever the 5h says
-		if v.FiveHour == nil || (v.SevenDay != nil && v.SevenDay.UsedPct >= 100) {
-			continue
-		}
-		if best == nil || better(v, best) {
-			best = v
-		}
-	}
-	if best == nil {
-		why := "no account has a 5h reading with room, so there is no pick"
-		return why, map[string]any{"best": nil, "why": why}, nil
-	}
-	bv := bestView{ID: best.ID, Label: best.Label, FiveHourLeftPct: best.FiveHour.LeftPct, FiveHourResetsAt: best.FiveHour.ResetsAt}
-	why := fmt.Sprintf("%s has the most 5h room: %s%% left, resets in %s", best.Label, pct(best.FiveHour.LeftPct), best.FiveHour.ResetsIn)
-	if best.SevenDay != nil {
-		u := best.SevenDay.UsedPct
-		bv.SevenDayUsedPct = &u
-		why += fmt.Sprintf("; 7d is %s%% used", pct(u))
-	}
-	return why, map[string]any{"best": bv, "why": why}, nil
-}
-
-// better is more 5h room, then a lighter week, then the label.
-func better(a, b *limitsView) bool {
-	if a.FiveHour.UsedPct != b.FiveHour.UsedPct {
-		return a.FiveHour.UsedPct < b.FiveHour.UsedPct
-	}
-	aw, bw := weekUsed(a), weekUsed(b)
-	if aw != bw {
-		return aw < bw
-	}
-	return a.Label < b.Label
-}
-
-func weekUsed(v *limitsView) float64 {
-	if v.SevenDay == nil {
-		return 100 // an unknown week loses a tie
-	}
-	return v.SevenDay.UsedPct
 }
 
 // ---- small formatters ----

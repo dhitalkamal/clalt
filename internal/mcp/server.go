@@ -1,5 +1,5 @@
 // Package mcp is clalt's read-only MCP server: JSON-RPC 2.0 over stdio, one
-// message per line, with two tools that report the limits of clalt's accounts.
+// message per line, with one tool that reports the limits of clalt's accounts.
 // it writes nothing to disk and opens no port. stdout carries protocol lines
 // only; anything else goes through Backend.Logf to stderr.
 package mcp
@@ -226,6 +226,6 @@ func serverInfo() map[string]any {
 	return map[string]any{
 		"capabilities": map[string]any{"tools": map[string]any{}},
 		"serverInfo":   map[string]any{"name": "clalt", "title": "clalt accounts", "version": version.Info().Version},
-		"instructions": "read-only view of the clalt accounts on this machine: limits, the best account to use now, running sessions and the day summary",
+		"instructions": "read-only view of the clalt accounts on this machine: limits",
 	}
 }

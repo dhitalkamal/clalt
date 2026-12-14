@@ -9,9 +9,9 @@ import (
 	"github.com/dhitalkamal/clalt/internal/rules"
 )
 
-// cmdRules shows and edits the rules of an account: the folders it may serve and
-// whether auto-switch may use it. rules decide automatic choices (which account
-// `clalt run` picks, where a session may be moved), so nothing here asks claude.
+// cmdRules shows and edits the rules of an account: the folders it may serve.
+// rules decide automatic choices (which account `clalt run` picks), so nothing
+// here asks claude.
 func (a *App) cmdRules(args []string) error {
 	req, err := parseRulesArgs(args)
 	if err != nil {
@@ -37,7 +37,7 @@ func (a *App) cmdRules(args []string) error {
 
 	var ch ruleChange
 	err = a.Store.UpdateRules(acc.Name, func(r account.Rules) (account.Rules, error) {
-		next, done, err := applyRules(r, add, req.remove, req.autoSwitch)
+		next, done, err := applyRules(r, add, req.remove)
 		ch = done
 		return next, err
 	})
@@ -55,7 +55,6 @@ func (a *App) cmdRules(args []string) error {
 type ruleChange struct {
 	added      []string
 	becameOpen bool // the last folder rule went, so any folder is allowed now
-	autoOn     bool // auto-switch was off and is on now
 }
 
 // applyRules makes the edit. removals come first and take a folder however it is
@@ -63,7 +62,7 @@ type ruleChange struct {
 // is the only way to name a rule that is not a usable path. a removal that finds
 // no rule is an error, so a mistyped folder does not look as if it worked. a
 // folder that is already a rule is not added twice.
-func applyRules(r account.Rules, add, remove []string, auto *bool) (account.Rules, ruleChange, error) {
+func applyRules(r account.Rules, add, remove []string) (account.Rules, ruleChange, error) {
 	var ch ruleChange
 	hadFolders := len(r.Folders) > 0
 	for _, raw := range remove {
@@ -79,10 +78,6 @@ func applyRules(r account.Rules, add, remove []string, auto *bool) (account.Rule
 		}
 		r.Folders = append(r.Folders, p)
 		ch.added = append(ch.added, p)
-	}
-	if auto != nil {
-		ch.autoOn = *auto && !r.AutoSwitch
-		r.AutoSwitch = *auto
 	}
 	ch.becameOpen = hadFolders && len(r.Folders) == 0
 	return r, ch, nil
@@ -133,21 +128,16 @@ func (a *App) noteRuleChange(acc account.Account, ch ruleChange) {
 	if ch.becameOpen {
 		fmt.Fprintf(a.Err, "note: %s has no folder rules now, so it may serve any folder\n", shown(acc))
 	}
-	if ch.autoOn {
-		fmt.Fprintf(a.Err, "note: auto-switch moves running sessions between accounts. use it only for accounts "+
-			"you may use for this work: each account's terms apply (see docs/move.md)\n")
-	}
 }
 
 // rulesView is the rules of one account as shown and as json. the lists are
 // never null, so a script can loop over them.
 type rulesView struct {
-	ID         string        `json:"id"`
-	Label      string        `json:"label"`
-	Folders    []string      `json:"folders"`
-	AnyFolder  bool          `json:"anyFolder"`
-	AutoSwitch bool          `json:"autoSwitch"`
-	Problems   []ruleProblem `json:"problems"`
+	ID        string        `json:"id"`
+	Label     string        `json:"label"`
+	Folders   []string      `json:"folders"`
+	AnyFolder bool          `json:"anyFolder"`
+	Problems  []ruleProblem `json:"problems"`
 }
 
 type ruleProblem struct {
@@ -162,7 +152,7 @@ func (a *App) showRules(acc account.Account) error {
 	}
 	view := rulesView{
 		ID: acc.Name, Label: shown(acc), Folders: append([]string{}, r.Folders...),
-		AnyFolder: len(r.Folders) == 0, AutoSwitch: r.AutoSwitch, Problems: []ruleProblem{},
+		AnyFolder: len(r.Folders) == 0, Problems: []ruleProblem{},
 	}
 	why := map[string]string{}
 	for _, p := range rules.Problems(r.Folders) {
@@ -186,13 +176,5 @@ func (a *App) showRules(acc account.Account) error {
 		}
 		a.printf("  %-13s %s%s\n", head, clean(f), mark)
 	}
-	a.printf("  %-13s %s\n", "auto-switch:", onOff(view.AutoSwitch))
 	return nil
-}
-
-func onOff(on bool) string {
-	if on {
-		return "on"
-	}
-	return "off"
 }

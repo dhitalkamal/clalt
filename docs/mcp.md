@@ -18,9 +18,6 @@ JSON for the model.
   5h window fills at the current pace (`forecast.fiveHourAt`, null when there is
   no live session, no recent reading or the window resets first). An account
   with no reading has `fiveHour` and `sevenDay` null, which is not 0 percent.
-- `best_account`: the account with the most 5h room now, and `why`. An account
-  with no 5h reading, or with its 7d window used up, is not picked. Ties go to
-  the lighter week. `best` is null when nothing qualifies.
 
 A tool that fails answers with `isError: true` and a short message, not a
 crash. Paths and error details are never put in the message.

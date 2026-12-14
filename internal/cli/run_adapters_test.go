@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dhitalkamal/clalt/internal/config"
 	"github.com/dhitalkamal/clalt/internal/feed"
 	"github.com/dhitalkamal/clalt/internal/registry"
 	"github.com/dhitalkamal/clalt/internal/wrapper"
@@ -103,70 +102,23 @@ func TestFeedAdapterSessionMapsStateAndLimitHit(t *testing.T) {
 		state   feed.State
 		lastErr string
 		want    wrapper.State
-		limit   bool
 	}{
-		{feed.StateStarting, "", wrapper.Starting, false},
-		{feed.StateBusy, "", wrapper.Busy, false},
-		{feed.StateIdle, "", wrapper.Idle, false},
-		{feed.StateIdle, "rate_limit", wrapper.Idle, true},
-		{feed.StateIdle, "server_error", wrapper.Idle, false},
-		{feed.StateNeedsYou, "", wrapper.NeedsYou, false},
-		{feed.StateEnded, "", wrapper.Ended, false},
+		{feed.StateStarting, "", wrapper.Starting},
+		{feed.StateBusy, "", wrapper.Busy},
+		{feed.StateIdle, "", wrapper.Idle},
+		{feed.StateIdle, "rate_limit", wrapper.Idle},
+		{feed.StateIdle, "server_error", wrapper.Idle},
+		{feed.StateNeedsYou, "", wrapper.NeedsYou},
+		{feed.StateEnded, "", wrapper.Ended},
 	}
 	for _, c := range cases {
 		set(c.state, c.lastErr)
 		info, ok := ad.Session(adapterHandle)
-		if !ok || info.State != c.want || info.LimitHit != c.limit || info.Cwd != "/w" || !info.UpdatedAt.Equal(theClock) {
-			t.Errorf("%s/%q: %+v ok=%v, want state %v limit %v", c.state, c.lastErr, info, ok, c.want, c.limit)
+		if !ok || info.State != c.want || info.Cwd != "/w" || !info.UpdatedAt.Equal(theClock) {
+			t.Errorf("%s/%q: %+v ok=%v, want state %v", c.state, c.lastErr, info, ok, c.want)
 		}
 	}
 	if _, ok := ad.Session("fedcba9876543210"); ok {
 		t.Error("a session with no file was found")
-	}
-}
-
-func TestFeedAdapterLimitsAreTheFeedsWindows(t *testing.T) {
-	store := feed.Store{Dir: t.TempDir()}
-	ad := feedAdapter{store: store}
-	five := &feed.Window{UsedPct: 40, ResetsAt: time.Now().Add(2 * time.Hour)}
-	if err := store.MergeLimits("a", five, nil, time.Now()); err != nil {
-		t.Fatal(err)
-	}
-
-	l, ok := ad.Limits("a")
-	if !ok || !l.FiveHour.Known || l.FiveHour.Used != 40 || !l.FiveHour.ResetsAt.Equal(five.ResetsAt) || l.SevenDay.Known {
-		t.Errorf("limits = %+v ok=%v", l, ok)
-	}
-	if l.ObservedAt.IsZero() {
-		t.Error("observedAt is not set, so the limits would never count as recent")
-	}
-	if _, ok := ad.Limits("nobody"); ok {
-		t.Error("limits for an account the feed never saw")
-	}
-}
-
-// the picker reads the limits the hooks wrote, with no fake in between
-func TestRunWithoutANamePicksByTheLimitsInTheRealFeed(t *testing.T) {
-	e := newEnv(t)
-	e.signIn("alpha", "a@example.com")
-	e.signIn("beta", "b@example.com")
-	e.at(theClock)
-	store := feed.Store{Dir: config.FeedDir()}
-	seen := func(label string, used float64) {
-		t.Helper()
-		w := &feed.Window{UsedPct: used, ResetsAt: theClock.Add(2 * time.Hour)}
-		if err := store.MergeLimits(e.account(label).Name, w, nil, theClock.Add(-time.Minute)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	seen("alpha", 80)
-	seen("beta", 10)
-
-	if code := e.run("run"); code != 0 {
-		t.Fatalf("exit %d: %s", code, e.errOut.String())
-	}
-
-	if got := ranAs(e); got != e.folder("beta") {
-		t.Errorf("ran as %q, want beta at %q: %s", got, e.folder("beta"), e.errOut.String())
 	}
 }

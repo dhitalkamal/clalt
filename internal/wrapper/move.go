@@ -7,12 +7,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/dhitalkamal/clalt/internal/pick"
 	"github.com/dhitalkamal/clalt/internal/rules"
 )
 
-// tick looks at the session once. at a pause it makes the move that was asked for,
-// or that auto-switch wants. exit is true when the wrapper is done, with err.
+// tick looks at the session once. at a pause it makes the move that was asked
+// for. exit is true when the wrapper is done, with err.
 func (l *loop) tick() (exit bool, err error) {
 	info, ok := l.d.Feed.Session(l.s.Handle)
 	if ok && (l.paused(info) || info.State == NeedsYou) && ClaimStop(l.d.Registry.Dir(), l.s.Handle) {
@@ -26,16 +25,16 @@ func (l *loop) tick() (exit bool, err error) {
 	if rec, _ := l.record(); rec.ClaudeSessionID == "" {
 		return false, nil
 	}
-	to, why, requested := l.wanted(info)
+	to, why, requested := l.wanted()
 	if to == "" {
 		return false, nil
 	}
 	return l.move(to, why, requested, info)
 }
 
-// wanted is the account to move to, and why: the one a request names, else the
-// one auto-switch picks.
-func (l *loop) wanted(info SessionInfo) (to, why string, requested bool) {
+// wanted is the account a request names, and why. with no request nothing moves:
+// clalt never switches a session between accounts by itself.
+func (l *loop) wanted() (to, why string, requested bool) {
 	if HasRequest(l.d.Registry.Dir(), l.s.Handle) {
 		req, ok, err := ClaimRequest(l.d.Registry.Dir(), l.s.Handle)
 		if err != nil {
@@ -45,19 +44,7 @@ func (l *loop) wanted(info SessionInfo) (to, why string, requested bool) {
 			return req.To, "requested with clalt move", true
 		}
 	}
-	cands, err := l.d.Accounts.Candidates()
-	if err != nil {
-		return "", "", false
-	}
-	cur, _ := findCandidate(cands, l.account)
-	dec, ok := Decide(PolicyInput{
-		Now: l.d.Now(), Cfg: l.cfg, Current: cur, Candidates: cands, Limits: l.d.Feed.Limits,
-		LimitHit: info.LimitHit, Cwd: l.s.Cwd, LastMove: l.lastMove, Blocked: l.blocked,
-	})
-	if !ok {
-		return "", "", false
-	}
-	return dec.To.ID, dec.Why, false
+	return "", "", false
 }
 
 // refuse records that a requested move did not happen. claude owns the terminal,
@@ -69,13 +56,13 @@ func (l *loop) refuse(to string, requested bool, msg string) {
 	}
 }
 
-func findCandidate(cands []pick.Candidate, id string) (pick.Candidate, bool) {
+func findCandidate(cands []Candidate, id string) (Candidate, bool) {
 	for _, c := range cands {
 		if c.ID == id {
 			return c, true
 		}
 	}
-	return pick.Candidate{ID: id, Label: id}, false
+	return Candidate{ID: id, Label: id}, false
 }
 
 // move checks that the target can take the session, and only then ends claude and
@@ -92,9 +79,6 @@ func (l *loop) move(to, why string, requested bool, info SessionInfo) (exit bool
 	fail := func(format string, args ...any) (bool, error) {
 		msg := fmt.Sprintf(format, args...)
 		l.refuse(to, requested, fmt.Sprintf("the session %s was not moved from %s to %s: %s", short(l.s.Handle), from.Label, target.Label, msg))
-		if !requested {
-			l.blocked[to] = l.d.Now()
-		}
 		return false, nil
 	}
 	switch {
@@ -149,7 +133,7 @@ func short(handle string) string { return handle[:8] }
 
 // swap ends claude and starts the resume under the target. when the target
 // cannot be started it resumes under the account the session was on.
-func (l *loop) swap(from, target pick.Candidate, prep Prepared, sessionID, why string,
+func (l *loop) swap(from, target Candidate, prep Prepared, sessionID, why string,
 	fail func(string, ...any) (bool, error)) (bool, error) {
 	if err := l.proc.Terminate(); err != nil {
 		if errors.Is(err, os.ErrProcessDone) {
@@ -171,7 +155,6 @@ func (l *loop) swap(from, target pick.Candidate, prep Prepared, sessionID, why s
 		l.flush()
 		return true, err
 	}
-	l.lastMove = l.d.Now()
 
 	line := fmt.Sprintf("clalt: moved session %s from %s to %s: %s", short(l.s.Handle), from.Label, target.Label, why)
 	l.flush()

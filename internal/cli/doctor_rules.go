@@ -46,5 +46,5 @@ func ruleCheck(acc account.Account, r account.Rules) checkResult {
 	if n := len(r.Folders); n > 0 {
 		folders = count(n, "folder")
 	}
-	return result(label, "rules", statusOK, "%s, auto-switch %s", folders, onOff(r.AutoSwitch))
+	return result(label, "rules", statusOK, "%s", folders)
 }

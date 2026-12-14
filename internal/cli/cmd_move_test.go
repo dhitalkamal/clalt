@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/dhitalkamal/clalt/internal/account"
-	"github.com/dhitalkamal/clalt/internal/pick"
 	"github.com/dhitalkamal/clalt/internal/wrapper"
 )
 
@@ -27,7 +26,6 @@ func (r *moveRegistry) Update(string, wrapper.Change) error { return nil }
 type moveFeed map[string]wrapper.SessionInfo
 
 func (f moveFeed) Session(h string) (wrapper.SessionInfo, bool) { s, ok := f[h]; return s, ok }
-func (f moveFeed) Limits(string) (pick.Limits, bool)            { return pick.Limits{}, false }
 
 // withSession makes one running session of the account with this label, in cwd,
 // with a feed state of Idle, and puts the registry and the feed where the

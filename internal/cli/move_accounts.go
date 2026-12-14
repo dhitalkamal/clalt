@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/dhitalkamal/clalt/internal/account"
-	"github.com/dhitalkamal/clalt/internal/pick"
 	"github.com/dhitalkamal/clalt/internal/rules"
 	"github.com/dhitalkamal/clalt/internal/wrapper"
 )
@@ -18,9 +17,9 @@ type moveAccounts struct{ a *App }
 
 var _ wrapper.Accounts = moveAccounts{}
 
-// Candidates are the visible accounts. a sign-in is "recorded" the way pick
-// reads it, and Prepare asks claude.
-func (m moveAccounts) Candidates() ([]pick.Candidate, error) {
+// Candidates are the visible accounts with their folder rules. Prepare asks
+// claude about the sign-in.
+func (m moveAccounts) Candidates() ([]wrapper.Candidate, error) {
 	accts, err := m.a.visibleAccounts()
 	if err != nil {
 		return nil, err
@@ -29,12 +28,11 @@ func (m moveAccounts) Candidates() ([]pick.Candidate, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := make([]pick.Candidate, len(accts))
+	out := make([]wrapper.Candidate, len(accts))
 	for i, acc := range accts {
 		r := all[acc.Name]
-		out[i] = pick.Candidate{
-			ID: acc.Name, Label: acc.Label(), SignedIn: !acc.Meta.SignedInAt.IsZero() && acc.Meta.Email != "",
-			Folders: r.Folders, AutoSwitch: r.AutoSwitch,
+		out[i] = wrapper.Candidate{
+			ID: acc.Name, Label: acc.Label(), Folders: r.Folders,
 		}
 	}
 	return out, nil

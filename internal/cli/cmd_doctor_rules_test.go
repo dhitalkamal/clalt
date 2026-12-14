@@ -16,7 +16,7 @@ func TestDoctorSaysTheRulesAreFine(t *testing.T) {
 
 	code, rep := doctor(t, e)
 
-	rep.want(t, "work", "rules", "ok", "2 folders, auto-switch off")
+	rep.want(t, "work", "rules", "ok", "2 folders")
 	if code != 0 || rep.Failed != 0 || rep.Warned != 0 {
 		t.Errorf("exit %d, %d failed, %d warned: %+v", code, rep.Failed, rep.Warned, rep.Checks)
 	}
@@ -26,11 +26,11 @@ func TestDoctorCountsOneFolderInTheSingular(t *testing.T) {
 	e := newEnv(t)
 	e.seedShared()
 	e.signIn("work", "w@example.com")
-	e.setRules("work", account.Rules{Folders: []string{subfolder(t, "a")}, AutoSwitch: true})
+	e.setRules("work", account.Rules{Folders: []string{subfolder(t, "a")}})
 
 	_, rep := doctor(t, e)
 
-	rep.want(t, "work", "rules", "ok", "1 folder, auto-switch on")
+	rep.want(t, "work", "rules", "ok", "1 folder")
 }
 
 func TestDoctorWarnsAboutAFolderThatIsGone(t *testing.T) {
@@ -61,18 +61,6 @@ func TestDoctorWarnsAboutARuleThatIsNotAnAbsolutePath(t *testing.T) {
 
 	rep.want(t, "work", "rules", "warn", "projects/work")
 	rep.want(t, "work", "rules", "warn", "is not an absolute path")
-}
-
-func TestDoctorSaysTheAccountServesAnyFolderWhenItIsOnlyAutoSwitch(t *testing.T) {
-	e := newEnv(t)
-	e.seedShared()
-	e.signIn("work", "w@example.com")
-	e.setRules("work", account.Rules{AutoSwitch: true})
-
-	_, rep := doctor(t, e)
-
-	rep.want(t, "work", "rules", "ok", "no folder rules")
-	rep.want(t, "work", "rules", "ok", "auto-switch on")
 }
 
 // an account nobody set rules for has nothing to check, and the report stays as

@@ -55,7 +55,7 @@ func TestRulesShowsAnAccountThatHasNone(t *testing.T) {
 	}
 
 	out := e.out.String()
-	for _, want := range []string{"work", "folders:", "any (no rules)", "auto-switch:", "off"} {
+	for _, want := range []string{"work", "folders:", "any (no rules)"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the output has no %q:\n%s", want, out)
 		}
@@ -171,14 +171,14 @@ func TestRulesRemoveOfAFolderThatHasNoRuleIsAnErrorAndChangesNothing(t *testing.
 	e := newEnv(t)
 	addAccount(t, e, "work")
 	have, other := subfolder(t, "have"), subfolder(t, "other")
-	e.setRules("work", account.Rules{Folders: []string{have}, AutoSwitch: true})
+	e.setRules("work", account.Rules{Folders: []string{have}})
 
-	code := e.run("rules", "work", "--remove-folder", other, "--no-auto-switch")
+	code := e.run("rules", "work", "--remove-folder", other)
 
 	if code != 1 || !strings.Contains(e.errOut.String(), "no rule for "+other) {
 		t.Errorf("exit %d: %s", code, e.errOut.String())
 	}
-	if got := e.rulesOf("work"); !reflect.DeepEqual(got, account.Rules{Folders: []string{have}, AutoSwitch: true}) {
+	if got := e.rulesOf("work"); !reflect.DeepEqual(got, account.Rules{Folders: []string{have}}) {
 		t.Errorf("rules = %+v: a refused command changed them", got)
 	}
 }
@@ -201,33 +201,37 @@ func TestRulesRemovingTheLastFolderSaysTheAccountMayServeAnyFolder(t *testing.T)
 	}
 }
 
-func TestRulesAutoSwitchOnPointsAtTheTermsAndOffClearsIt(t *testing.T) {
-	e := newEnv(t)
-	addAccount(t, e, "work")
+func TestRulesAutoSwitchFlagsAreGoneAndChangeNothing(t *testing.T) {
+	for flag, want := range map[string]string{
+		"--auto-switch":    "rules --auto-switch is gone: clalt no longer moves sessions between accounts by itself",
+		"--no-auto-switch": "rules --no-auto-switch is gone: clalt no longer moves sessions between accounts by itself",
+	} {
+		e := newEnv(t)
+		addAccount(t, e, "work")
 
-	if code := e.run("rules", "work", "--auto-switch"); code != 0 {
-		t.Fatalf("exit %d: %s", code, e.errOut.String())
-	}
+		code := e.run("rules", "work", flag)
 
-	if !e.rulesOf("work").AutoSwitch {
-		t.Error("auto-switch was not turned on")
-	}
-	msg := e.errOut.String()
-	for _, want := range []string{"terms", "docs/move.md"} {
-		if !strings.Contains(msg, want) {
-			t.Errorf("stderr has no %q:\n%s", want, msg)
+		if code != 2 || strings.TrimSpace(e.errOut.String()) != "error: "+want {
+			t.Errorf("%s: exit %d, stderr %q, want 2 and %q", flag, code, e.errOut.String(), want)
+		}
+		if got := e.rulesOf("work"); !reflect.DeepEqual(got, account.Rules{}) {
+			t.Errorf("%s changed the rules: %+v", flag, got)
 		}
 	}
+}
 
-	e.reset()
-	if code := e.run("rules", "work", "--no-auto-switch"); code != 0 {
+func TestAnOldAutoSwitchFlagInTheStateFileSurvivesAFolderEditUnchanged(t *testing.T) {
+	e := newEnv(t)
+	addAccount(t, e, "work")
+	dir := subfolder(t, "a")
+	e.setRules("work", account.Rules{AutoSwitch: true})
+
+	if code := e.run("rules", "work", "--add-folder", dir); code != 0 {
 		t.Fatalf("exit %d: %s", code, e.errOut.String())
 	}
-	if e.rulesOf("work").AutoSwitch {
-		t.Error("auto-switch was not turned off")
-	}
-	if strings.Contains(e.errOut.String(), "terms") {
-		t.Errorf("turning it off printed the terms:\n%s", e.errOut.String())
+
+	if got := e.rulesOf("work"); !reflect.DeepEqual(got, account.Rules{Folders: []string{dir}, AutoSwitch: true}) {
+		t.Errorf("rules = %+v, want the folder and the old flag kept", got)
 	}
 }
 
@@ -237,7 +241,6 @@ func TestRulesMistakesAreUsageErrorsAndChangeNothing(t *testing.T) {
 		{"rules"},
 		{"rules", "work", "--nope"},
 		{"rules", "work", "--add-folder"},
-		{"rules", "work", "--auto-switch", "--no-auto-switch"},
 		// adding and removing one folder in one go says nothing about what is meant
 		{"rules", "work", "--add-folder", dir, "--remove-folder", dir},
 		{"rules", "work", "--add-folder", "~/projects"},
@@ -252,7 +255,7 @@ func TestRulesMistakesAreUsageErrorsAndChangeNothing(t *testing.T) {
 		if code != 2 || !strings.Contains(e.errOut.String(), "usage: clalt rules <name>") {
 			t.Errorf("%q: exit %d, stderr %q, want 2 and the usage line", args, code, e.errOut.String())
 		}
-		if got := e.rulesOf("work"); len(got.Folders) != 0 || got.AutoSwitch {
+		if got := e.rulesOf("work"); len(got.Folders) != 0 {
 			t.Errorf("%q changed the rules: %+v", args, got)
 		}
 	}
