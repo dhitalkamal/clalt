@@ -9,12 +9,12 @@ import (
 	"github.com/dhitalkamal/clalt/internal/account"
 )
 
-func TestTheWrapperSeesTheAccountsWithTheirRulesAndSignIns(t *testing.T) {
+func TestTheWrapperSeesTheAccountsWithTheirFolderRules(t *testing.T) {
 	e := newEnv(t)
 	e.signIn("work", "w@example.com")
 	addAccount(t, e, "fresh")
 	dir := subfolder(t, "work")
-	e.setRules("work", account.Rules{Folders: []string{dir}, AutoSwitch: true})
+	e.setRules("work", account.Rules{Folders: []string{dir}})
 	if code := e.run("remove", "fresh", "--force"); code != 0 {
 		t.Fatalf("remove exited %d", code)
 	}
@@ -25,7 +25,7 @@ func TestTheWrapperSeesTheAccountsWithTheirRulesAndSignIns(t *testing.T) {
 		t.Fatalf("Candidates = %+v, %v, want the one account that was not removed", cands, err)
 	}
 	c := cands[0]
-	if c.ID != e.account("work").Name || c.Label != "work" || !c.SignedIn || !c.AutoSwitch || len(c.Folders) != 1 || c.Folders[0] != dir {
+	if c.ID != e.account("work").Name || c.Label != "work" || len(c.Folders) != 1 || c.Folders[0] != dir {
 		t.Errorf("candidate = %+v", c)
 	}
 }

@@ -5,7 +5,6 @@ import (
 
 	"github.com/dhitalkamal/clalt/internal/config"
 	"github.com/dhitalkamal/clalt/internal/feed"
-	"github.com/dhitalkamal/clalt/internal/pick"
 	"github.com/dhitalkamal/clalt/internal/registry"
 	"github.com/dhitalkamal/clalt/internal/wrapper"
 )
@@ -87,32 +86,14 @@ var feedStates = map[feed.State]wrapper.State{
 	feed.StateEnded:    wrapper.Ended,
 }
 
-// Session is what the hooks last said about the session. a stop that failed
-// with rate_limit is the account's limit being hit.
+// Session is what the hooks last said about the session.
 func (f feedAdapter) Session(handle string) (wrapper.SessionInfo, bool) {
 	st, ok := f.store.Session(handle)
 	if !ok {
 		return wrapper.SessionInfo{}, false
 	}
 	return wrapper.SessionInfo{
-		State:    feedStates[st.State],
-		LimitHit: st.State == feed.StateIdle && st.LastError == "rate_limit",
-		Cwd:      st.Cwd, UpdatedAt: st.UpdatedAt,
+		State: feedStates[st.State],
+		Cwd:   st.Cwd, UpdatedAt: st.UpdatedAt,
 	}, true
-}
-
-// Limits are the windows the feed last saw for an account.
-func (f feedAdapter) Limits(accountID string) (pick.Limits, bool) {
-	l, ok := f.store.Limits(accountID)
-	if !ok {
-		return pick.Limits{}, false
-	}
-	return pick.Limits{FiveHour: pickWindow(l.FiveHour), SevenDay: pickWindow(l.SevenDay), ObservedAt: l.ObservedAt}, true
-}
-
-func pickWindow(w *feed.Window) pick.Window {
-	if w == nil {
-		return pick.Window{}
-	}
-	return pick.Window{Used: w.UsedPct, ResetsAt: w.ResetsAt, Known: true}
 }

@@ -45,20 +45,18 @@ type loop struct {
 	account     string
 	folder      string
 	procStarted time.Time
-	lastMove    time.Time
-	blocked     map[string]time.Time
 	notes       []string
 }
 
 // Run starts claude for the session and keeps it going until claude ends, moving
-// it to another account at a pause when it is asked to, see WriteRequest, or when
-// auto-switch decides to, see Decide. it returns what the last claude ended with,
+// it to another account at a pause when it is asked to, see WriteRequest, and
+// never otherwise. it returns what the last claude ended with,
 // or an error when a move left nothing that could be started.
 func Run(s Session, d Deps) error {
 	if d.Now == nil {
 		d.Now = time.Now
 	}
-	l := &loop{s: s, d: d, cfg: d.Config.withDefaults(), account: s.Account, folder: s.Folder, blocked: map[string]time.Time{}}
+	l := &loop{s: s, d: d, cfg: d.Config.withDefaults(), account: s.Account, folder: s.Folder}
 	defer RemoveRequests(d.Registry.Dir(), s.Handle)
 	if err := l.start(s.Folder, s.Args, Change{}); err != nil {
 		return err
