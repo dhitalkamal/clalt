@@ -2,7 +2,7 @@
   "name": "clalt",
   "displayName": "clalt accounts",
   "version": "0.5.1",
-  "description": "Ask Claude about your clalt accounts: limits and the best account right now. Read-only, local only.",
+  "description": "Ask Claude about your clalt accounts: limits. Read-only, local only.",
   "author": { "name": "dhitalkamal" },
   "homepage": "https://github.com/dhitalkamal/clalt/blob/main/docs/mcp.md",
   "repository": "https://github.com/dhitalkamal/clalt",
