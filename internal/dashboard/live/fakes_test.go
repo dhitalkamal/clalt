@@ -92,16 +92,12 @@ func (l *runLaunch) SetStderr(io.Writer) {}
 type fakeFeed struct {
 	limits    Limits
 	have      bool
-	readings  []Reading
 	installed bool
 	err       error
 }
 
 func (f fakeFeed) Limits(context.Context, string) (Limits, bool, error) {
 	return f.limits, f.have, f.err
-}
-func (f fakeFeed) Readings(context.Context, string, time.Time) ([]Reading, error) {
-	return f.readings, nil
 }
 func (f fakeFeed) Installed(string) bool { return f.installed }
 

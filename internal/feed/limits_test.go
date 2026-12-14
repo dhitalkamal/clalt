@@ -1,6 +1,10 @@
 package feed
 
 import (
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -74,5 +78,18 @@ func TestMergeLimitsWithNothingObservedWritesNothing(t *testing.T) {
 	}
 	if _, ok := s.Limits("work"); ok {
 		t.Error("a file was written")
+	}
+}
+
+func TestNeitherALimitUpdateNorASessionUpdateKeepsAReadingsLog(t *testing.T) {
+	s := newStore(t)
+	if err := s.MergeLimits("work", win(10, t0.Add(time.Hour)), nil, t0); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.UpdateSession(h1, "work", t0, func(*SessionState) bool { return true }); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(s.Dir, "readings")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("stat readings = %v, want not exist", err)
 	}
 }

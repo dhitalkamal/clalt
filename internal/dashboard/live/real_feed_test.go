@@ -42,7 +42,7 @@ func TestAWindowTheFeedLacksIsUnknownNotZero(t *testing.T) {
 	if !ok || got.Seven.Unknown != true || got.Five.Unknown {
 		t.Fatalf("limits = %+v ok=%v", got, ok)
 	}
-	if d := mapLimits(got, ok, nil, epoch); !d.Seven.Unknown || d.Five.Unknown {
+	if d := mapLimits(got, ok, epoch); !d.Seven.Unknown || d.Five.Unknown {
 		t.Errorf("mapped = %+v", d)
 	}
 }
@@ -65,7 +65,7 @@ func TestAReadingWhoseWindowPassedMeansItReset(t *testing.T) {
 		t.Fatal(err)
 	}
 	l, ok, _ := ff.Limits(context.Background(), "work")
-	d := mapLimits(l, ok, nil, observed.Add(6*time.Hour))
+	d := mapLimits(l, ok, observed.Add(6*time.Hour))
 	if d.Five != (dashboard.Window{}) {
 		t.Errorf("5h = %+v, want a reset window", d.Five)
 	}
@@ -82,12 +82,5 @@ func TestInstalledIsWhatTheFeedHasSeenOfTheAccount(t *testing.T) {
 	f.state(t, h1, "work", epoch, func(s *feed.SessionState) {})
 	if !ff.Installed("work") || ff.Installed("other") {
 		t.Error("installed should follow the sessions the feed has")
-	}
-}
-
-func TestFeedFilesKeepNoReadingHistory(t *testing.T) {
-	ff, _ := feedFiles(t, epoch)
-	if r, err := ff.Readings(context.Background(), "work", epoch); r != nil || err != nil {
-		t.Errorf("readings = %v %v", r, err)
 	}
 }

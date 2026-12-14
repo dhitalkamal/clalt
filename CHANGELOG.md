@@ -25,6 +25,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   stays: you start it. clalt stays inside Anthropic's terms and does not
   rotate accounts to get around usage limits.
 - The `best_account` tool of `clalt mcp`. The server keeps only `limits`.
+- The readings log under `feed/readings`: nothing read it once the office
+  left. Existing files stay; the folder can be deleted.
 
 ### Changed
 
