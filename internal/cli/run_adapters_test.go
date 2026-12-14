@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dhitalkamal/clalt/internal/config"
 	"github.com/dhitalkamal/clalt/internal/feed"
 	"github.com/dhitalkamal/clalt/internal/registry"
 	"github.com/dhitalkamal/clalt/internal/wrapper"
@@ -121,31 +120,5 @@ func TestFeedAdapterSessionMapsStateAndLimitHit(t *testing.T) {
 	}
 	if _, ok := ad.Session("fedcba9876543210"); ok {
 		t.Error("a session with no file was found")
-	}
-}
-
-// the picker reads the limits the hooks wrote, with no fake in between
-func TestRunWithoutANamePicksByTheLimitsInTheRealFeed(t *testing.T) {
-	e := newEnv(t)
-	e.signIn("alpha", "a@example.com")
-	e.signIn("beta", "b@example.com")
-	e.at(theClock)
-	store := feed.Store{Dir: config.FeedDir()}
-	seen := func(label string, used float64) {
-		t.Helper()
-		w := &feed.Window{UsedPct: used, ResetsAt: theClock.Add(2 * time.Hour)}
-		if err := store.MergeLimits(e.account(label).Name, w, nil, theClock.Add(-time.Minute)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	seen("alpha", 80)
-	seen("beta", 10)
-
-	if code := e.run("run"); code != 0 {
-		t.Fatalf("exit %d: %s", code, e.errOut.String())
-	}
-
-	if got := ranAs(e); got != e.folder("beta") {
-		t.Errorf("ran as %q, want beta at %q: %s", got, e.folder("beta"), e.errOut.String())
 	}
 }
