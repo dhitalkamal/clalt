@@ -60,6 +60,7 @@ type Plan struct {
 	m          merged
 	Changed    bool // there is something to add
 	Hooks      int  // handlers it adds
+	Retired    int  // old handlers of clalt's it takes out
 	StatusLine bool // it sets the statusLine
 	Chained    bool // the user's statusLine will run through clalt's
 	BackupPath string
@@ -109,7 +110,7 @@ func Prepare(o Options) (Plan, error) {
 	if err := checkParses(m.Out); err != nil {
 		return Plan{}, err
 	}
-	p := Plan{opts: o, target: t, raw: raw, existed: existed, m: m, Changed: m.changed(), Hooks: m.Hooks, StatusLine: m.Line}
+	p := Plan{opts: o, target: t, raw: raw, existed: existed, m: m, Changed: m.changed(), Hooks: m.Hooks, Retired: m.Retired, StatusLine: m.Line}
 	p.Chained = m.Original != nil
 	return p, nil
 }
