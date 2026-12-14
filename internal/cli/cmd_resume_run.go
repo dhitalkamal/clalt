@@ -65,7 +65,7 @@ func ambiguousError(amb *conversation.AmbiguousError) error {
 
 // resumeAccount is the account named by --account, else the one that last ran
 // the conversation when the log knows it, it still exists and its folder rules
-// allow the conversation's folder, else the picker's choice for that folder.
+// allow the conversation's folder, else the folder resolver's choice (folder rule, plain claude's account, the only one).
 // note is a line for stderr to print once the checks that follow have passed.
 func (a *App) resumeAccount(c conversation.Conversation, label string) (acc account.Account, note string, err error) {
 	if label != "" {
@@ -90,7 +90,7 @@ func (a *App) resumeAccount(c conversation.Conversation, label string) (acc acco
 		}
 		fmt.Fprintf(a.Err, "%s last ran this conversation, but its folder rules do not include %s\n", clean(cand.Label()), clean(c.Cwd))
 	}
-	return a.pickForResume(c.Cwd)
+	return a.resolveForFolder(c.Cwd, "--account <name>")
 }
 
 // checkFolderThere refuses to run a conversation from somewhere else when the

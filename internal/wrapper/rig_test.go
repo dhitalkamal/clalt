@@ -6,8 +6,6 @@ import (
 	"sync"
 	"testing"
 	"time"
-
-	"github.com/dhitalkamal/clalt/internal/pick"
 )
 
 type fakeRegistry struct {
@@ -44,7 +42,6 @@ func (r *fakeRegistry) changes() []Change {
 type fakeFeed struct {
 	mu       sync.Mutex
 	sessions map[string]SessionInfo
-	limits   map[string]pick.Limits
 }
 
 func (f *fakeFeed) Session(h string) (SessionInfo, bool) {
@@ -52,12 +49,6 @@ func (f *fakeFeed) Session(h string) (SessionInfo, bool) {
 	defer f.mu.Unlock()
 	s, ok := f.sessions[h]
 	return s, ok
-}
-func (f *fakeFeed) Limits(id string) (pick.Limits, bool) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	l, ok := f.limits[id]
-	return l, ok
 }
 func (f *fakeFeed) set(h string, s SessionInfo) {
 	f.mu.Lock()
@@ -67,19 +58,19 @@ func (f *fakeFeed) set(h string, s SessionInfo) {
 
 type fakeAccounts struct {
 	mu       sync.Mutex
-	cands    []pick.Candidate
+	cands    []Candidate
 	prepare  func(id, cwd string) (Prepared, error)
 	prepared []string
 	candErr  error
 }
 
-func (a *fakeAccounts) Candidates() ([]pick.Candidate, error) {
+func (a *fakeAccounts) Candidates() ([]Candidate, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.candErr != nil {
 		return nil, a.candErr
 	}
-	return append([]pick.Candidate(nil), a.cands...), nil
+	return append([]Candidate(nil), a.cands...), nil
 }
 func (a *fakeAccounts) Prepare(id, cwd string) (Prepared, error) {
 	a.mu.Lock()
@@ -150,14 +141,14 @@ func newRig(t *testing.T) *rig {
 	r := &rig{
 		t: t, clk: &clockT{t: clock},
 		reg:  &fakeRegistry{dir: t.TempDir(), recs: []Record{{Handle: handle, Account: "work", Folder: "/f/work", ClaudeSessionID: "sid-1", Cwd: "/x"}}},
-		feed: &fakeFeed{sessions: map[string]SessionInfo{}, limits: map[string]pick.Limits{}},
-		acc: &fakeAccounts{cands: []pick.Candidate{
-			{ID: "work", Label: "work", SignedIn: true}, {ID: "personal", Label: "personal", SignedIn: true},
+		feed: &fakeFeed{sessions: map[string]SessionInfo{}},
+		acc: &fakeAccounts{cands: []Candidate{
+			{ID: "work", Label: "work"}, {ID: "personal", Label: "personal"},
 		}},
 		launch: &fakeLauncher{fail: map[string]error{}}, term: &fakeTerminal{}, notes: &notices{},
 		sigs: make(chan os.Signal, 8), done: make(chan error, 1),
 		sess: Session{Handle: handle, Account: "work", Folder: "/f/work", Cwd: "/x", Args: []string{"fix it", "--add-dir", "../a"}},
-		cfg:  Config{Poll: 2 * time.Millisecond, Settle: time.Second, Grace: 60 * time.Millisecond, Cooldown: 30 * time.Minute},
+		cfg:  Config{Poll: 2 * time.Millisecond, Settle: time.Second, Grace: 60 * time.Millisecond},
 	}
 	return r
 }

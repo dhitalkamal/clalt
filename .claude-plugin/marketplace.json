@@ -6,7 +6,7 @@
     {
       "name": "clalt",
       "source": "./plugin",
-      "description": "Read-only MCP server: ask Claude about the limits of your clalt accounts and the best account right now. Needs clalt on PATH."
+      "description": "Read-only MCP server: ask Claude about the limits of your clalt accounts. Needs clalt on PATH."
     }
   ]
 }

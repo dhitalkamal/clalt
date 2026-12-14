@@ -95,7 +95,7 @@ func TestToolsListIsTheReadOnlySet(t *testing.T) {
 		}
 	}
 	sort.Strings(names)
-	want := []string{"best_account", "limits"}
+	want := []string{"limits"}
 	if strings.Join(names, ",") != strings.Join(want, ",") {
 		t.Errorf("tools = %v, want exactly %v (read-only, nothing that writes)", names, want)
 	}
@@ -129,46 +129,9 @@ func TestLimitsReportsEachAccountAndTheForecast(t *testing.T) {
 	}
 }
 
-func TestBestAccountPicksTheMostFiveHourRoom(t *testing.T) {
-	res := call(t, fake(), "best_account", `{}`)
-	p := payload(t, res)
-	best := p["best"].(map[string]any)
-	if best["label"] != "play" || best["fiveHourLeftPct"] != 80.0 {
-		t.Errorf("best = %v", best)
-	}
-	if !strings.Contains(p["why"].(string), "80%") {
-		t.Errorf("why = %v", p["why"])
-	}
-}
-
-func TestBestAccountSkipsAWeekExhaustedAccount(t *testing.T) {
-	b := fake()
-	accts, _ := b.Accounts()
-	accts[0].Limits.SevenDay = win(100, 10*time.Hour)
-	b.Accounts = func() ([]limits.AccountOut, error) { return accts, nil }
-	best := payload(t, call(t, b, "best_account", `{}`))["best"].(map[string]any)
-	if best["label"] != "work" {
-		t.Errorf("best = %v, want work since play has used its week", best)
-	}
-}
-
-func TestBestAccountWithNoReadingsSaysSo(t *testing.T) {
-	b := Backend{Now: fake().Now, Accounts: func() ([]limits.AccountOut, error) {
-		return []limits.AccountOut{{ID: "a", Label: "solo"}}, nil
-	}}
-	res := call(t, b, "best_account", `{}`)
-	p := payload(t, res)
-	if p["best"] != nil || res["isError"] == true {
-		t.Errorf("reply = %v", p)
-	}
-	if !strings.Contains(texts(t, res)[0], "no") {
-		t.Errorf("summary = %q", texts(t, res)[0])
-	}
-}
-
 func TestToolFailuresAreToolErrorsNotProtocolErrors(t *testing.T) {
 	b := Backend{Accounts: func() ([]limits.AccountOut, error) { return nil, errors.New("no state at /home/x") }}
-	for _, tool := range []string{"limits", "best_account"} {
+	for _, tool := range []string{"limits"} {
 		res := call(t, b, tool, `{}`)
 		if res["isError"] != true || strings.Contains(strings.Join(texts(t, res), ""), "/home/x") {
 			t.Errorf("%s: %v", tool, res)
@@ -193,7 +156,7 @@ func TestNoToolEverPrintsAnEmail(t *testing.T) {
 	accts, _ := b.Accounts()
 	accts[0].Label = "me@example.com"
 	b.Accounts = func() ([]limits.AccountOut, error) { return accts, nil }
-	for _, tool := range []string{"limits", "best_account"} {
+	for _, tool := range []string{"limits"} {
 		tx := strings.Join(texts(t, call(t, b, tool, `{}`)), "")
 		if strings.Contains(tx, "@") {
 			t.Errorf("%s printed an at sign: %s", tool, tx)

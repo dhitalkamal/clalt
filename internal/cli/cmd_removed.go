@@ -25,6 +25,10 @@ var goneFlags = map[string]map[string]string{
 		"--no-supervise": "run --no-supervise is gone: there is no restart supervisor any more",
 		"--link":         "run --link is gone: sharing is always on",
 	},
+	"rules": {
+		"--auto-switch":    "rules --auto-switch is gone: clalt no longer moves sessions between accounts by itself",
+		"--no-auto-switch": "rules --no-auto-switch is gone: clalt no longer moves sessions between accounts by itself",
+	},
 	"usage":     {"--live": liveGone},
 	"dashboard": {"--live": liveGone},
 	"doctor":    {"--fix": "doctor --fix is gone: doctor only reports now, 'clalt run' repairs links"},
