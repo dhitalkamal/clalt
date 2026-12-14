@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/dhitalkamal/clalt/internal/account"
-	"github.com/dhitalkamal/clalt/internal/pick"
 	"github.com/dhitalkamal/clalt/internal/terminal"
 )
 
@@ -239,23 +238,35 @@ func TestResumeRefusesARelativeFolder(t *testing.T) {
 	}
 }
 
-// with nothing known about the conversation, the picker chooses the allowed
-// account with the most room, as `clalt run` does.
-func TestResumePicksAnAccountWhenNoneIsKnown(t *testing.T) {
+// nothing known about the conversation and no folder rule: the choice is not
+// guessed, it is asked for
+func TestResumeWithTwoPlainAccountsAndNothingElseAsksForAnAccount(t *testing.T) {
 	e, _, _ := readyToResume(t)
 	e.signIn("home", "b@example.com")
-	withLimits(t, e, map[string]pick.Limits{"work": seenLimits(80, 10), "home": seenLimits(10, 10)})
+
+	code := e.run("resume", "aaaaaaaa")
+
+	if code != 1 || e.claude.sessionStarted() || !strings.Contains(e.errOut.String(), "--account <name>") {
+		t.Errorf("exit %d, started %v: %s", code, e.claude.sessionStarted(), e.errOut.String())
+	}
+}
+
+// the folder rule for the conversation's folder beats another allowed account
+func TestResumeUsesTheAccountWhoseFolderRuleNamesTheConversationsFolder(t *testing.T) {
+	e, _, cwd := readyToResume(t)
+	e.signIn("home", "b@example.com")
+	e.setRules("work", account.Rules{Folders: []string{cwd}})
 
 	if code := e.run("resume", "aaaaaaaa"); code != 0 {
 		t.Fatalf("exit %d: %s", code, e.errOut.String())
 	}
-	if _, env, _ := e.claude.session(); env["CLAUDE_CONFIG_DIR"] != e.folder("home") {
+	if _, env, _ := e.claude.session(); env["CLAUDE_CONFIG_DIR"] != e.folder("work") {
 		t.Errorf("ran in %q: %s", env["CLAUDE_CONFIG_DIR"], e.errOut.String())
 	}
 }
 
 // an attributed account whose folder rules now exclude the conversation's
-// folder is not used without --account: the picker chooses another.
+// folder is not used without --account: the only allowed account is.
 func TestResumeSkipsAnAttributedAccountTheRulesForbid(t *testing.T) {
 	e, f, _ := readyToResume(t)
 	e.signIn("home", "b@example.com")
@@ -268,7 +279,7 @@ func TestResumeSkipsAnAttributedAccountTheRulesForbid(t *testing.T) {
 	if _, env, _ := e.claude.session(); env["CLAUDE_CONFIG_DIR"] != e.folder("home") {
 		t.Errorf("ran in %q", env["CLAUDE_CONFIG_DIR"])
 	}
-	if !strings.Contains(e.errOut.String(), "rules") {
+	if !strings.Contains(e.errOut.String(), "using home: the only account") {
 		t.Errorf("no word on why: %s", e.errOut.String())
 	}
 }
@@ -283,7 +294,7 @@ func TestResumeAccountFlagIgnoresFolderRules(t *testing.T) {
 	}
 }
 
-// the picked line comes only once the folder and open checks have passed.
+// the using line comes only once the folder and open checks have passed.
 func TestResumeSaysNothingOfAPickWhenTheFolderIsGone(t *testing.T) {
 	e, _, cwd := readyToResume(t)
 	if err := os.RemoveAll(cwd); err != nil {
@@ -292,7 +303,7 @@ func TestResumeSaysNothingOfAPickWhenTheFolderIsGone(t *testing.T) {
 
 	code := e.run("resume", "aaaaaaaa")
 
-	if code != 1 || strings.Contains(e.errOut.String(), "picked") {
+	if code != 1 || strings.Contains(e.errOut.String(), "using") {
 		t.Errorf("exit %d: %s", code, e.errOut.String())
 	}
 }

@@ -41,9 +41,15 @@ func (a *App) cmdRun(args []string) error {
 	if label == "" {
 		// the account itself is kept: looking it up again by label could land on
 		// another one that folds to the same label
-		if acc, err = a.pickAccount(); err != nil {
+		cwd, werr := os.Getwd()
+		if werr != nil {
+			return fmt.Errorf("could not tell which folder this is: %w", werr)
+		}
+		var note string
+		if acc, note, err = a.resolveForFolder(cwd, "clalt run <name>"); err != nil {
 			return err
 		}
+		fmt.Fprintln(a.Err, note)
 		label, found = acc.Label(), true
 	} else {
 		acc, found, err = a.Store.ResolveLabel(label)

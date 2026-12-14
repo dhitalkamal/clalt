@@ -151,8 +151,9 @@ usage:
                               new name makes the account, a removed one comes back)
   clalt run <name> [-- ...]   run claude as <name>, in its own folder, with the
                               history shared with ~/.claude (accounts run in parallel)
-  clalt run [-- ...]          run claude as the allowed account with the most room
-                              left for this folder (rules: clalt rules)
+  clalt run [-- ...]          run claude as the account whose folder rule matches
+                              this folder, else the account plain claude is
+                              signed in as (rules: clalt rules)
   clalt logout <name>         sign the account out, keep its history
   clalt remove <name>         sign out and hide the account, history stays
   clalt remove <name> --delete  sign out, delete its folder and record

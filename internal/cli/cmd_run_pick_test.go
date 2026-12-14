@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -8,29 +9,21 @@ import (
 	"time"
 
 	"github.com/dhitalkamal/clalt/internal/account"
-	"github.com/dhitalkamal/clalt/internal/pick"
+	"github.com/dhitalkamal/clalt/internal/config"
+	"github.com/dhitalkamal/clalt/internal/defaulthome"
 )
 
-// seenLimits is what the feed saw a minute before the clock the tests run at.
-func seenLimits(five, seven float64) pick.Limits {
-	win := func(used float64, resets time.Duration) pick.Window {
-		return pick.Window{Used: used, ResetsAt: theClock.Add(resets), Known: true}
-	}
-	return pick.Limits{FiveHour: win(five, 2*time.Hour), SevenDay: win(seven, 72*time.Hour), ObservedAt: theClock.Add(-time.Minute)}
-}
-
-// withLimits makes the feed answer for these accounts, by label, and nothing for
-// the others.
-func withLimits(t *testing.T, e *testEnv, byLabel map[string]pick.Limits) {
+// plainClaudeIsSignedInAs writes the cache that says ~/.claude is signed in as
+// this account, by its real id.
+func plainClaudeIsSignedInAs(t *testing.T, e *testEnv, label string) {
 	t.Helper()
-	e.at(theClock)
-	byID := map[string]pick.Limits{}
-	for label, l := range byLabel {
-		byID[e.account(label).Name] = l
+	if err := os.MkdirAll(config.ClaltDir(), 0o700); err != nil {
+		t.Fatal(err)
 	}
-	old := feedLimits
-	feedLimits = func(id string) (pick.Limits, bool) { l, ok := byID[id]; return l, ok }
-	t.Cleanup(func() { feedLimits = old })
+	c := defaulthome.Cache{State: defaulthome.Matched, Account: e.account(label).Name, Email: label + "@example.com", CheckedAt: time.Now()}
+	if err := defaulthome.Write(config.DefaultHomePath(), c); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // ranAs is the folder of the account the last session ran as.
@@ -51,60 +44,24 @@ func TestRunWithoutANamePicksTheOnlyAccount(t *testing.T) {
 	if got := ranAs(e); got != e.folder("work") {
 		t.Errorf("ran as %q, want %q", got, e.folder("work"))
 	}
-	if msg := e.errOut.String(); !strings.Contains(msg, "picked work: the only allowed account") {
-		t.Errorf("stderr does not say which account was picked and why:\n%s", msg)
+	if msg := e.errOut.String(); !strings.Contains(msg, "using work: the only account") {
+		t.Errorf("stderr does not say which account was used and why:\n%s", msg)
 	}
-	if strings.Contains(e.out.String(), "picked") {
-		t.Errorf("stdout is claude's, and it has the pick: %q", e.out.String())
-	}
-}
-
-func TestRunWithoutANamePicksTheAccountWithTheMostRoom(t *testing.T) {
-	e := newEnv(t)
-	e.signIn("alpha", "a@example.com")
-	e.signIn("beta", "b@example.com")
-	e.signIn("gamma", "g@example.com")
-	withLimits(t, e, map[string]pick.Limits{"alpha": seenLimits(70, 10), "beta": seenLimits(20, 30), "gamma": seenLimits(50, 10)})
-
-	if code := e.run("run"); code != 0 {
-		t.Fatalf("exit %d: %s", code, e.errOut.String())
-	}
-
-	if got := ranAs(e); got != e.folder("beta") {
-		t.Errorf("ran as %q, want beta at %q", got, e.folder("beta"))
-	}
-	if msg := e.errOut.String(); !strings.Contains(msg, "picked beta: most room (5-hour window 20% used, 7-day window 30% used)") {
-		t.Errorf("stderr:\n%s", msg)
+	if strings.Contains(e.out.String(), "using") {
+		t.Errorf("stdout is claude's, and it has the note: %q", e.out.String())
 	}
 }
 
-func TestRunWithoutANameGoesByLabelWhenNothingKnowsTheLimits(t *testing.T) {
-	e := newEnv(t)
-	e.signIn("beta", "b@example.com")
-	e.signIn("alpha", "a@example.com")
-
-	if code := e.run("run"); code != 0 {
-		t.Fatalf("exit %d: %s", code, e.errOut.String())
-	}
-
-	if got := ranAs(e); got != e.folder("alpha") {
-		t.Errorf("ran as %q, want alpha", got)
-	}
-	if msg := e.errOut.String(); !strings.Contains(msg, "picked alpha: no recent limit data, first by label") {
-		t.Errorf("stderr:\n%s", msg)
-	}
-}
-
-func TestRunWithoutANameKeepsToTheFolderRules(t *testing.T) {
+func TestRunWithoutANameUsesTheOneAccountWhoseFolderRuleNamesTheFolder(t *testing.T) {
 	e := newEnv(t)
 	e.signIn("work", "w@example.com")
 	e.signIn("home", "h@example.com")
+	e.signIn("other", "o@example.com")
 	workDir, homeDir := subfolder(t, "work"), subfolder(t, "home")
 	e.setRules("work", account.Rules{Folders: []string{workDir}})
 	e.setRules("home", account.Rules{Folders: []string{homeDir}})
-	// work has far more room, and is still not allowed in the home folder
-	withLimits(t, e, map[string]pick.Limits{"work": seenLimits(5, 5), "home": seenLimits(80, 80)})
 	t.Chdir(homeDir)
+	wd, _ := os.Getwd()
 
 	if code := e.run("run"); code != 0 {
 		t.Fatalf("exit %d: %s", code, e.errOut.String())
@@ -113,15 +70,19 @@ func TestRunWithoutANameKeepsToTheFolderRules(t *testing.T) {
 	if got := ranAs(e); got != e.folder("home") {
 		t.Errorf("ran as %q, want home", got)
 	}
+	if msg := e.errOut.String(); !strings.Contains(msg, "using home: folder rule for "+wd) {
+		t.Errorf("stderr:\n%s", msg)
+	}
 }
 
-func TestRunWithoutANameSaysWhyNoAccountCanRun(t *testing.T) {
+func TestRunWithoutANameWithTwoFolderRulesForTheFolderAsksForAName(t *testing.T) {
 	e := newEnv(t)
-	e.signIn("work", "w@example.com")
-	addAccount(t, e, "fresh")
-	e.setRules("work", account.Rules{Folders: []string{subfolder(t, "elsewhere")}})
-	here := subfolder(t, "here")
-	t.Chdir(here)
+	e.signIn("alpha", "a@example.com")
+	e.signIn("beta", "b@example.com")
+	dir := subfolder(t, "shared")
+	e.setRules("alpha", account.Rules{Folders: []string{dir}})
+	e.setRules("beta", account.Rules{Folders: []string{dir}})
+	t.Chdir(dir)
 
 	code := e.run("run")
 
@@ -129,7 +90,85 @@ func TestRunWithoutANameSaysWhyNoAccountCanRun(t *testing.T) {
 	if code != 1 || e.claude.sessionStarted() {
 		t.Errorf("exit %d, session started %v: %s", code, e.claude.sessionStarted(), msg)
 	}
-	for _, want := range []string{"no account can be picked", "work: its folder rules do not include", "fresh: is not signed in", "clalt run <name>"} {
+	for _, want := range []string{"alpha", "beta", "clalt run <name>"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("stderr lacks %q:\n%s", want, msg)
+		}
+	}
+}
+
+func TestRunWithoutANameUsesTheAccountPlainClaudeIsSignedInAs(t *testing.T) {
+	e := newEnv(t)
+	e.signIn("alpha", "a@example.com")
+	e.signIn("beta", "b@example.com")
+	plainClaudeIsSignedInAs(t, e, "beta")
+
+	if code := e.run("run"); code != 0 {
+		t.Fatalf("exit %d: %s", code, e.errOut.String())
+	}
+
+	if got := ranAs(e); got != e.folder("beta") {
+		t.Errorf("ran as %q, want beta", got)
+	}
+	if msg := e.errOut.String(); !strings.Contains(msg, "using beta: the account plain claude is signed in as") {
+		t.Errorf("stderr:\n%s", msg)
+	}
+}
+
+// the account of plain claude is not used where its rules forbid the folder; the
+// only account that is allowed takes over
+func TestRunWithoutANameDoesNotUsePlainClaudesAccountWhereItsRulesForbidTheFolder(t *testing.T) {
+	e := newEnv(t)
+	e.signIn("alpha", "a@example.com")
+	e.signIn("beta", "b@example.com")
+	plainClaudeIsSignedInAs(t, e, "beta")
+	e.setRules("beta", account.Rules{Folders: []string{subfolder(t, "elsewhere")}})
+	t.Chdir(subfolder(t, "here"))
+
+	if code := e.run("run"); code != 0 {
+		t.Fatalf("exit %d: %s", code, e.errOut.String())
+	}
+
+	if got := ranAs(e); got != e.folder("alpha") {
+		t.Errorf("ran as %q, want alpha", got)
+	}
+	if msg := e.errOut.String(); !strings.Contains(msg, "using alpha: the only account") {
+		t.Errorf("stderr:\n%s", msg)
+	}
+}
+
+func TestRunWithoutANameWithSeveralPlainAccountsAsksForAName(t *testing.T) {
+	e := newEnv(t)
+	e.signIn("alpha", "a@example.com")
+	e.signIn("beta", "b@example.com")
+
+	code := e.run("run")
+
+	msg := e.errOut.String()
+	if code != 1 || e.claude.sessionStarted() {
+		t.Errorf("exit %d, session started %v: %s", code, e.claude.sessionStarted(), msg)
+	}
+	for _, want := range []string{"clalt run <name>", "clalt rules <name> --add-folder"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("stderr lacks %q:\n%s", want, msg)
+		}
+	}
+}
+
+func TestRunWithoutANameSaysWhyNoAccountCanRun(t *testing.T) {
+	e := newEnv(t)
+	e.signIn("work", "w@example.com")
+	addAccount(t, e, "fresh")
+	e.setRules("work", account.Rules{Folders: []string{subfolder(t, "elsewhere")}})
+	t.Chdir(subfolder(t, "here"))
+
+	code := e.run("run")
+
+	msg := e.errOut.String()
+	if code != 1 || e.claude.sessionStarted() {
+		t.Errorf("exit %d, session started %v: %s", code, e.claude.sessionStarted(), msg)
+	}
+	for _, want := range []string{"work: its folder rules do not include", "fresh: is not signed in", "clalt run <name>", "clalt rules <name> --add-folder"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("stderr lacks %q:\n%s", want, msg)
 		}
@@ -146,25 +185,21 @@ func TestRunWithoutANameWithNoAccountsSaysHowToSignIn(t *testing.T) {
 	}
 }
 
-// the sign-in recorded in the state can be out of date: the login may be gone
-// since, and claude is the one that knows
-func TestRunWithoutANameSkipsAnAccountThatClaudeSaysIsSignedOut(t *testing.T) {
+// the folder rule decides, and claude's word on the login is only heard by the
+// run that follows: another account does not take over
+func TestRunWithoutANameDoesNotSkipAFolderRuleAccountThatClaudeSaysIsSignedOut(t *testing.T) {
 	e := newEnv(t)
 	e.signIn("alpha", "a@example.com")
 	e.signIn("beta", "b@example.com")
-	withLimits(t, e, map[string]pick.Limits{"alpha": seenLimits(10, 10), "beta": seenLimits(60, 10)})
+	dir := subfolder(t, "alpha-only")
+	e.setRules("alpha", account.Rules{Folders: []string{dir}})
 	e.claude.signOut(e.folder("alpha"))
+	t.Chdir(dir)
 
-	if code := e.run("run"); code != 0 {
-		t.Fatalf("exit %d: %s", code, e.errOut.String())
-	}
+	code := e.run("run")
 
-	if got := ranAs(e); got != e.folder("beta") {
-		t.Errorf("ran as %q, want beta", got)
-	}
-	msg := e.errOut.String()
-	if !strings.Contains(msg, "skipped alpha: not signed in") || !strings.Contains(msg, "picked beta") {
-		t.Errorf("stderr:\n%s", msg)
+	if code != 1 || e.claude.sessionStarted() || !strings.Contains(e.errOut.String(), "clalt login alpha") {
+		t.Errorf("exit %d, started %v: %s", code, e.claude.sessionStarted(), e.errOut.String())
 	}
 }
 
@@ -184,7 +219,6 @@ func TestRunWithoutANameNeverPicksARemovedAccount(t *testing.T) {
 	e := newEnv(t)
 	e.signIn("gone", "g@example.com")
 	e.signIn("kept", "k@example.com")
-	withLimits(t, e, map[string]pick.Limits{"gone": seenLimits(0, 0), "kept": seenLimits(90, 90)})
 	if code := e.run("remove", "gone", "--force"); code != 0 {
 		t.Fatalf("remove exited %d: %s", code, e.errOut.String())
 	}
@@ -237,8 +271,8 @@ func TestRunByNameIgnoresTheFolderRules(t *testing.T) {
 	if got := ranAs(e); got != e.folder("work") {
 		t.Errorf("ran as %q", got)
 	}
-	if strings.Contains(e.errOut.String(), "picked") {
-		t.Errorf("a named run said it picked:\n%s", e.errOut.String())
+	if strings.Contains(e.errOut.String(), "using") {
+		t.Errorf("a named run said it chose:\n%s", e.errOut.String())
 	}
 }
 
@@ -246,6 +280,9 @@ func TestRunWithoutANameDoesNotTouchTheFoldersOfTheOthers(t *testing.T) {
 	e := newEnv(t)
 	e.signIn("alpha", "a@example.com")
 	e.signIn("beta", "b@example.com")
+	dir := subfolder(t, "alpha-only")
+	e.setRules("alpha", account.Rules{Folders: []string{dir}})
+	t.Chdir(dir)
 	before := len(e.claude.calls("status"))
 
 	if code := e.run("run"); code != 0 {
@@ -261,14 +298,18 @@ func TestRunWithoutANameDoesNotTouchTheFoldersOfTheOthers(t *testing.T) {
 	}
 }
 
-func TestHelpSaysThatRunWithoutANamePicksAnAccount(t *testing.T) {
+func TestHelpSaysThatRunWithoutANameUsesTheAccountSetForTheFolder(t *testing.T) {
 	e := newEnv(t)
 
 	e.run("help")
 
-	for _, want := range []string{"clalt run [-- ...]", "the most room"} {
-		if !strings.Contains(e.out.String(), want) {
-			t.Errorf("the help is missing %q:\n%s", want, e.out.String())
+	help := e.out.String()
+	for _, want := range []string{"clalt run [-- ...]", "folder rule"} {
+		if !strings.Contains(help, want) {
+			t.Errorf("the help is missing %q:\n%s", want, help)
 		}
+	}
+	if strings.Contains(help, "most room") {
+		t.Errorf("the help still says accounts are ranked by room:\n%s", help)
 	}
 }
