@@ -28,13 +28,15 @@ type model struct {
 	th  theme
 
 	snap      Snapshot
-	have      bool      // a snapshot has arrived
-	loading   bool      // a load is in flight
-	dirty     bool      // something changed while loading, load again after
-	loadErr   error     // why the last load failed, nil when it worked
-	loadedAt  time.Time // when the last good load finished
-	loadStart time.Time // when the current or last load began
-	nextLoad  time.Time // earliest start of the next refresh
+	have      bool              // a snapshot has arrived
+	loading   bool              // a load is in flight
+	dirty     bool              // something changed while loading, load again after
+	loadErr   error             // why the last load failed, nil when it worked
+	loadedAt  time.Time         // when the last good load finished
+	loadStart time.Time         // when the current or last load began
+	nextLoad  time.Time         // earliest start of the next refresh
+	firstDone bool              // the first load has landed, good or bad
+	early     []tea.KeyPressMsg // keys pressed before that, applied once it lands
 
 	w, h      int
 	focus     pane
@@ -83,6 +85,18 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.synced(), nil
 	case loadedMsg:
 		next, cmd := m.onLoaded(msg)
+		if !next.firstDone {
+			next.firstDone = true
+			cmds := []tea.Cmd{cmd}
+			keys := next.early
+			next.early = nil
+			for _, k := range keys {
+				var c tea.Cmd
+				next, c = next.onKey(k)
+				cmds = append(cmds, c)
+			}
+			cmd = tea.Batch(cmds...)
+		}
 		return next.synced(), cmd
 	case tickMsg:
 		return m.onTick()
@@ -100,6 +114,12 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.PasteMsg:
 		return m.onPaste(msg.Content), nil
 	case tea.KeyPressMsg:
+		// a key sent before the first load lands would hit an empty screen
+		// and be lost, so keep it for after that load (ctrl+c still quits)
+		if !m.firstDone && msg.String() != "ctrl+c" {
+			m.early = append(m.early, msg)
+			return m, nil
+		}
 		next, cmd := m.onKey(msg)
 		return next.synced(), cmd
 	}
