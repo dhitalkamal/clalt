@@ -12,15 +12,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   and its subcommands, the PR reviews, the Copilot sessions, the office
   layouts and the office page are gone; `clalt office` now exits with a line
   that says so. The `sessions` and `today` tools of `clalt mcp` went with
-  it: the server keeps `limits` and `best_account`. Accounts, `clalt run`,
+  it: the server keeps `limits`. Accounts, `clalt run`,
   the feed, the status line and the dashboard are unchanged.
 - On macOS, `clalt doctor` reports the office autostart job if it is still
   installed and says how to remove it. Run `clalt office off` and
   `clalt office autostart off` with your current clalt before you upgrade and
   there is nothing to remove.
+- Auto-switch: the wrapper no longer moves a session to another account by
+  itself, on a rate limit or near the 5-hour limit. `clalt rules <name>
+  --auto-switch` and `--no-auto-switch` are gone and exit 2 with a line that
+  says so; `clalt rules --json` no longer has `autoSwitch`. `clalt move`
+  stays: you start it. clalt stays inside Anthropic's terms and does not
+  rotate accounts to get around usage limits.
+- The `best_account` tool of `clalt mcp`. The server keeps only `limits`.
 
 ### Changed
 
+- `clalt run` and `clalt resume` with no account name no longer pick the
+  account with the most room. They use the one account with a folder rule for
+  the folder (two or more is an error that asks for a name), else the account
+  plain `claude` is signed in as when its rules allow the folder, else the
+  only allowed signed-in account, else they stop with the reasons and the fix.
+  `clalt resume` still tries `--account` and the conversation's last account
+  first.
 - Every account now shares claude's sessions folder, so sessions of different
   accounts (and plain `claude` sessions) see each other and can message each
   other. On its next run an account's own sessions folder is moved into the
